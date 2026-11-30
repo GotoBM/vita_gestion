@@ -5,7 +5,8 @@ from django.contrib.auth.decorators import login_required
 from django.contrib.auth.mixins import PermissionRequiredMixin
 from django.db.models import Count, ProtectedError
 from django.shortcuts import redirect, render
-from django.urls import reverse_lazy
+from django.urls import reverse, reverse_lazy
+from django.utils import timezone
 from django.views.generic import (
     CreateView, DeleteView, ListView, TemplateView, UpdateView,
 )
@@ -13,6 +14,7 @@ from django.views.generic import (
 from .forms import CategoriaForm, ServicioForm
 from .models import Categoria, Servicio
 from comunidades.models import Comunidad
+from operaciones.models import HistorialTarea, Tarea
 
 
 # ---------------------------------------------------------------------------
@@ -290,6 +292,10 @@ def dashboard_vita(request):
         estado='activo'
     ).count()
 
+    hoy = timezone.localdate()
+    tareas_abiertas = Tarea.objects.filter(estado__in=Tarea.ESTADOS_ABIERTOS).select_related('comunidad')
+    atrasadas = tareas_abiertas.filter(fecha_limite__lt=hoy).count()
+
     context = {
         'admin_section': 'inicio',
 
@@ -315,12 +321,34 @@ def dashboard_vita(request):
                 'tone': 'terracotta',
                 'detail': 'Residentes registrados como activos',
             },
+            {
+                'label': 'Tareas abiertas',
+                'value': tareas_abiertas.count(),
+                'icon': 'bi-list-check',
+                'tone': 'neutral',
+                'detail': f'{atrasadas} atrasada{"s" if atrasadas != 1 else ""}',
+                'url': reverse('operaciones:lista'),
+            },
         ],
 
-        # Estos módulos todavía no tienen registros reales.
-        # Se muestran vacíos hasta que implementemos sus funcionalidades.
-        'activities': [],
-        'upcoming': [],
+        # Actividad y agenda provienen de Operaciones; Incidencias y
+        # Mantenciones se sumarán cuando existan esos módulos.
+        'activities': [
+            {
+                'title': f'{h.tarea.codigo} · {h.accion}',
+                'community': f'{h.tarea.comunidad.nombre} · {h.creado:%d-%m-%Y %H:%M}',
+                'url': reverse('operaciones:detalle', args=[h.tarea_id]),
+            }
+            for h in HistorialTarea.objects.select_related('tarea__comunidad')[:6]
+        ],
+        'upcoming': [
+            {
+                'title': f'{t.codigo} · {t.titulo}',
+                'community': f'{t.comunidad.nombre} · vence {t.fecha_limite:%d-%m-%Y}',
+                'url': reverse('operaciones:detalle', args=[t.pk]),
+            }
+            for t in tareas_abiertas.filter(fecha_limite__gte=hoy).order_by('fecha_limite')[:6]
+        ],
     }
 
     return render(

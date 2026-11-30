@@ -66,12 +66,13 @@
 
                 {% for activity in activities %}
 
-                    <div class="activity-item">
+                    <a class="activity-item" href="{{ activity.url }}">
+                        <span class="activity-mark sage"><i class="bi bi-list-check"></i></span>
                         <div class="activity-info">
                             <strong>{{ activity.title }}</strong>
                             <small>{{ activity.community }}</small>
                         </div>
-                    </div>
+                    </a>
 
                 {% endfor %}
 
@@ -107,12 +108,12 @@
 
                 {% for item in upcoming %}
 
-                    <div class="upcoming-item">
+                    <a class="upcoming-item" href="{{ item.url }}">
                         <div class="upcoming-info">
                             <strong>{{ item.title }}</strong>
                             <small>{{ item.community }}</small>
                         </div>
-                    </div>
+                    </a>
 
                 {% endfor %}
 
@@ -124,8 +125,7 @@
                 <i class="bi bi-calendar3"></i>
                 <strong>No hay actividades programadas</strong>
                 <p>
-                    Cuando implementemos Mantenciones y Operaciones,
-                    podrás consultar aquí sus próximas fechas.
+                    Aquí verás las tareas con fecha límite próxima.
                 </p>
             </div>
 

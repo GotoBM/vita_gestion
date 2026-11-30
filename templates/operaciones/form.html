@@ -1,0 +1,84 @@
+{% extends 'admin_vita/base_admin.html' %}
+{% block title %}{{ titulo }}{% endblock %}
+{% block breadcrumb %}<a href="{% url 'operaciones:lista' %}">Operaciones</a> / {{ titulo }}{% endblock %}
+{% block content %}
+{% if tarea %}{% url 'operaciones:detalle' tarea.pk as url_cancelar %}{% else %}{% url 'operaciones:lista' as url_cancelar %}{% endif %}
+<section class="page-heading">
+  <div>
+    <p class="eyebrow">OPERACIONES</p>
+    <h1>{{ titulo }}</h1>
+    <p class="page-subtitle">Define qué hay que hacer, dónde, quién se encarga y para cuándo.</p>
+  </div>
+  <a class="button-secondary" href="{{ url_cancelar }}">Cancelar</a>
+</section>
+
+<form method="post" class="community-form" novalidate>
+  {% csrf_token %}
+  {% if form.non_field_errors %}<div class="form-errors">{{ form.non_field_errors }}</div>{% endif %}
+
+  <section class="form-section">
+    <div class="form-section-heading"><h2>La tarea</h2><p>Qué se debe hacer y en qué comunidad.</p></div>
+    <div class="form-grid">
+      {% for field in form %}{% if field.name == 'titulo' or field.name == 'comunidad' or field.name == 'categoria' or field.name == 'prioridad' or field.name == 'descripcion' %}
+      <div class="form-field{% if field.name == 'titulo' or field.name == 'descripcion' %} field-wide{% endif %}">
+        <label for="{{ field.id_for_label }}">{{ field.label }}{% if field.field.required %} <span>*</span>{% endif %}</label>
+        {{ field }}{{ field.errors }}
+      </div>
+      {% endif %}{% endfor %}
+    </div>
+  </section>
+
+  <section class="form-section">
+    <div class="form-section-heading"><h2>Responsable</h2><p>Asigna a alguien del equipo o a un proveedor externo.</p></div>
+    <div class="form-grid">
+      <div class="form-field field-wide">
+        <label for="{{ form.tipo_responsable.id_for_label }}">{{ form.tipo_responsable.label }} <span>*</span></label>
+        {{ form.tipo_responsable }}{{ form.tipo_responsable.errors }}
+      </div>
+      <div class="form-field" data-responsable="interno">
+        <label for="{{ form.responsable.id_for_label }}">{{ form.responsable.label }}</label>
+        {{ form.responsable }}{{ form.responsable.errors }}
+      </div>
+      <div class="form-field" data-responsable="externo">
+        <label for="{{ form.proveedor_externo.id_for_label }}">{{ form.proveedor_externo.label }} <span>*</span></label>
+        {{ form.proveedor_externo }}<small>{{ form.proveedor_externo.help_text }}</small>{{ form.proveedor_externo.errors }}
+      </div>
+    </div>
+  </section>
+
+  <section class="form-section">
+    <div class="form-section-heading"><h2>Plazos y cierre</h2><p>Fechas de trabajo y si el cierre necesita validación.</p></div>
+    <div class="form-grid">
+      {% for field in form %}{% if field.name == 'fecha_inicio' or field.name == 'fecha_limite' %}
+      <div class="form-field">
+        <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+        {{ field }}{{ field.errors }}
+      </div>
+      {% endif %}{% endfor %}
+      <div class="form-field field-wide">
+        <label class="op-check">{{ form.requiere_revision }} {{ form.requiere_revision.label }}</label>
+        <small>{{ form.requiere_revision.help_text }}</small>
+      </div>
+    </div>
+  </section>
+
+  <div class="form-actions">
+    <a class="button-secondary" href="{{ url_cancelar }}">Cancelar</a>
+    <button class="button-primary" type="submit"><i class="bi bi-check2"></i> Guardar tarea</button>
+  </div>
+</form>
+
+<script>
+  // Muestra solo el campo del tipo de responsable elegido.
+  (function () {
+    const tipo = document.getElementById('{{ form.tipo_responsable.id_for_label }}');
+    function actualizar() {
+      document.querySelectorAll('[data-responsable]').forEach(function (el) {
+        el.hidden = el.dataset.responsable !== tipo.value;
+      });
+    }
+    tipo.addEventListener('change', actualizar);
+    actualizar();
+  })();
+</script>
+{% endblock %}

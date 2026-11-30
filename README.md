@@ -100,3 +100,21 @@ python manage.py runserver
 ```
 
 Usa únicamente datos ficticios durante desarrollo. El módulo aún requiere pruebas funcionales en un entorno con Django instalado antes de considerarlo listo para producción.
+
+## Módulo Operaciones (incorporado)
+
+Gestión de tareas por comunidad con vista **Lista** (filtros y paginación) y vista **Kanban** por estado. Cada tarea tiene título, comunidad, categoría, prioridad, responsable interno (usuario) o proveedor externo, fechas de inicio y límite, comentarios e historial de cambios.
+
+- Estados: pendiente, en proceso, en revisión, completada y cancelada (la cancelación exige motivo).
+- Indicadores: pendientes, en proceso, atrasadas (fecha límite vencida) y completadas.
+- Si una tarea "requiere revisión", al completarla pasa a *En revisión* hasta que alguien con el permiso `operaciones.validar_tarea` valide el cierre.
+- El responsable interno puede cambiar el estado y comentar su tarea aunque no tenga permiso de edición.
+- El dashboard muestra las tareas abiertas, la actividad reciente y las próximas fechas límite.
+
+Rutas: `/gestion/operaciones/`, `/gestion/operaciones/nueva/` y ficha `/gestion/operaciones/<id>/`.
+
+Pendiente: adjuntos de archivos y vínculo con Incidencias, Mantenciones y Proveedores cuando existan esos módulos.
+
+## Inicio de sesión
+
+Todo el sitio usa el login propio en `/login/`. El admin de Django (`/admin/`) sigue disponible para usuarios *staff*.

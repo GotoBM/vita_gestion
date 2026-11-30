@@ -40,6 +40,7 @@ INSTALLED_APPS = [
     'servicios',
     'comunidades',
     'residentes',
+    'operaciones',
 ]
 
 MIDDLEWARE = [

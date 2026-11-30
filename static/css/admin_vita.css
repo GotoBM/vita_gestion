@@ -348,3 +348,68 @@
         width: 100%;
     }
 }
+
+/* ===== Operaciones ===== */
+.form-field[hidden],[hidden]{display:none!important}
+.vita-message.is-error{background:#f6ece5;color:#8e5236;border-color:#ecd9cb}
+.op-stat{text-decoration:none;color:inherit;transition:border-color .15s}
+.op-stat:hover{border-color:var(--sage)}
+.op-check{display:inline-flex;align-items:center;gap:7px;font-size:12px;color:#50594f;cursor:pointer}
+.op-check input{width:auto;min-height:0}
+.op-view-switch{display:inline-flex;border:1px solid var(--line);border-radius:9px;overflow:hidden;background:#fff;flex-shrink:0}
+.op-view-switch a{padding:9px 14px;font-size:12px;color:var(--muted);text-decoration:none;display:inline-flex;gap:6px;align-items:center}
+.op-view-switch a.is-current{background:var(--forest);color:#fff}
+.op-count{margin:0 0 10px}
+.op-table-wrap{background:#fff;border:1px solid var(--line);border-radius:14px}
+.op-link{color:var(--forest);text-decoration:none}
+.op-link:hover{text-decoration:underline}
+.op-muted{color:var(--muted);font-size:12px}
+.vita-table td small{color:var(--muted)}
+
+.op-badge{display:inline-flex;align-items:center;gap:4px;font-size:10px;font-weight:600;padding:3px 8px;border-radius:20px;white-space:nowrap}
+.prioridad-baja{background:#f1f2ee;color:#6f766d}
+.prioridad-media{background:#edf2e9;color:#5d7358}
+.prioridad-alta{background:#f6ece5;color:#9a6443}
+.prioridad-urgente{background:#B58B6A;color:#fff}
+.op-atrasada{background:#fbe9e5;color:#a64e3e}
+
+.op-estado{display:inline-block;font-size:10px;font-weight:600;padding:5px 10px;border-radius:20px;white-space:nowrap}
+.op-estado.estado-pendiente{background:#f1efec;color:#6d6a64}
+.op-estado.estado-en_proceso{background:#e7eee9;color:#354B3D}
+.op-estado.estado-en_revision{background:#f5eedf;color:#8a6d2f}
+.op-estado.estado-completada{background:#354B3D;color:#fff}
+.op-estado.estado-cancelada{background:#f1f1f1;color:#999;text-decoration:line-through}
+
+.op-kanban{display:grid;grid-template-columns:repeat(4,minmax(220px,1fr));gap:14px;overflow-x:auto;padding-bottom:8px}
+.op-column{background:#f1f1ec;border-radius:14px;padding:12px;min-height:200px;border-top:3px solid #cfd2ca}
+.op-column.estado-en_proceso{border-top-color:var(--sage)}
+.op-column.estado-en_revision{border-top-color:#c9a85a}
+.op-column.estado-completada{border-top-color:var(--forest)}
+.op-column header{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+.op-column h2{font:400 17px 'DM Serif Display',Georgia,serif;margin:0;color:var(--charcoal)}
+.op-column header span{font-size:11px;background:#fff;border-radius:20px;padding:2px 9px;color:var(--muted)}
+.op-card{display:flex;flex-direction:column;gap:7px;background:#fff;border:1px solid var(--line);border-radius:11px;padding:12px;margin-bottom:9px;text-decoration:none;color:var(--text);box-shadow:var(--shadow)}
+.op-card:hover{border-color:var(--sage)}
+.op-card strong{font-size:13px;font-weight:600;line-height:1.35}
+.op-code{font-size:10px;color:var(--muted)}
+.op-card-meta{display:flex;flex-wrap:wrap;gap:5px}
+.op-card-foot{display:flex;justify-content:space-between;gap:8px;font-size:10px;color:var(--muted)}
+.op-column-empty{font-size:11px;color:var(--muted);text-align:center;padding:20px 0}
+
+.op-estado-panel{margin-top:18px}
+.op-estado-form{display:grid;gap:12px}
+.op-comment{border-top:1px solid #efefeb;padding:12px 0}
+.op-comment header{display:flex;justify-content:space-between;gap:8px;font-size:12px}
+.op-comment header small{color:var(--muted)}
+.op-comment p{margin:6px 0 0;font-size:13px;color:#454b43}
+.op-comment-form{margin-top:12px}
+.op-comment-form .form-actions{margin-top:8px}
+.resident-detail-grid>div>.detail-panel+.detail-panel{margin-top:18px}
+.op-timeline{list-style:none;margin:0;padding:0 0 0 14px;border-left:2px solid #e3e6df}
+.op-timeline li{position:relative;padding:0 0 14px 6px;display:flex;flex-direction:column;gap:2px}
+.op-timeline li:before{content:"";position:absolute;left:-21px;top:5px;width:10px;height:10px;border-radius:50%;background:var(--sage);border:2px solid #fff}
+.op-timeline strong{font-size:12px;font-weight:600}
+.op-timeline small{font-size:11px;color:var(--muted)}
+@media(max-width:760px){.op-view-switch{align-self:flex-start}.op-kanban{grid-template-columns:repeat(4,minmax(240px,82vw))}}
+a.activity-item,a.upcoming-item{text-decoration:none;color:inherit}
+a.activity-item:hover strong,a.upcoming-item:hover strong{color:var(--forest);text-decoration:underline}
