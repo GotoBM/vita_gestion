@@ -141,7 +141,7 @@ class EstadoTests(BaseOperaciones):
         tarea = self.crear_tarea()
         self.client.login(username='operario', password=CLAVE)
         r = self.client.post(reverse('operaciones:cambiar_estado', args=[tarea.pk]), {'estado': 'en_proceso'})
-        self.assertEqual(r.status_code, 403)
+        self.assertEqual(r.status_code, 404)
 
     def test_permiso_validar_existe(self):
         self.assertTrue(Permission.objects.filter(codename='validar_tarea').exists())
@@ -149,7 +149,7 @@ class EstadoTests(BaseOperaciones):
 
 class ComentarioTests(BaseOperaciones):
     def test_comentar(self):
-        tarea = self.crear_tarea()
+        tarea = self.crear_tarea(responsable=self.operario)
         self.client.login(username='operario', password=CLAVE)
         r = self.client.post(reverse('operaciones:comentar', args=[tarea.pk]), {'texto': 'Ya compré los repuestos'})
         self.assertRedirects(r, reverse('operaciones:detalle', args=[tarea.pk]) + '#comentarios',

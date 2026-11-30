@@ -7,13 +7,14 @@ from django.db.models import Count, Q
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
+from accesos.alcance import comunidades_de
 from .forms import ComunidadForm, UnidadForm
 from .models import Comunidad, Unidad
 
 
 @login_required
 def lista(request):
-    comunidades = Comunidad.objects.annotate(
+    comunidades = comunidades_de(request.user).annotate(
         unidades_registradas=Count(
             'unidades',
             filter=Q(unidades__activa=True),
@@ -77,7 +78,7 @@ def crear(request):
 @login_required
 def detalle(request, pk):
     comunidad = get_object_or_404(
-        Comunidad.objects.prefetch_related('unidades'),
+        comunidades_de(request.user).prefetch_related('unidades'),
         pk=pk
     )
 
@@ -102,7 +103,7 @@ def detalle(request, pk):
 @login_required
 @permission_required('comunidades.change_comunidad', raise_exception=True)
 def editar(request, pk):
-    comunidad = get_object_or_404(Comunidad, pk=pk)
+    comunidad = get_object_or_404(comunidades_de(request.user), pk=pk)
     form = ComunidadForm(request.POST or None, instance=comunidad)
 
     if form.is_valid():
@@ -125,7 +126,7 @@ def editar(request, pk):
 @login_required
 @permission_required('comunidades.add_unidad', raise_exception=True)
 def crear_unidad(request, pk):
-    comunidad = get_object_or_404(Comunidad, pk=pk)
+    comunidad = get_object_or_404(comunidades_de(request.user), pk=pk)
 
     form = UnidadForm(
         request.POST or None,
@@ -167,7 +168,7 @@ def crear_unidad(request, pk):
 @login_required
 @permission_required('comunidades.change_unidad', raise_exception=True)
 def editar_unidad(request, pk, unidad_pk):
-    comunidad = get_object_or_404(Comunidad, pk=pk)
+    comunidad = get_object_or_404(comunidades_de(request.user), pk=pk)
 
     unidad = get_object_or_404(
         Unidad,
@@ -215,7 +216,7 @@ def editar_unidad(request, pk, unidad_pk):
 @permission_required('comunidades.change_unidad', raise_exception=True)
 @require_POST
 def cambiar_estado_unidad(request, pk, unidad_pk):
-    comunidad = get_object_or_404(Comunidad, pk=pk)
+    comunidad = get_object_or_404(comunidades_de(request.user), pk=pk)
 
     unidad = get_object_or_404(
         Unidad,

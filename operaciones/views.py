@@ -12,6 +12,9 @@ from django.views.decorators.http import require_POST
 from comunidades.models import Comunidad
 from incidencias.models import HistorialIncidencia, Incidencia
 from mantenciones.models import HistorialMantencion, Mantencion
+from accesos.alcance import (
+    comunidades_de, incidencias_de, limitar_comunidades, mantenciones_de, tareas_de,
+)
 from .forms import CambioEstadoForm, ComentarioForm, TareaForm
 from .models import HistorialTarea, Tarea
 
@@ -54,7 +57,7 @@ def lista(request):
     prioridad = request.GET.get('prioridad', '')
     mias = request.GET.get('mias') == '1'
 
-    base = Tarea.objects.select_related('comunidad', 'responsable')
+    base = tareas_de(request.user).select_related('comunidad', 'responsable')
     if comunidad_id:
         base = base.filter(comunidad_id=comunidad_id)
     if mias:
@@ -86,7 +89,7 @@ def lista(request):
         'filtros_qs': filtros_qs, 'filtros_sin_vista': filtros.urlencode(),
         'vista': vista, 'q': q, 'comunidad_id': comunidad_id, 'estado': estado,
         'prioridad': prioridad, 'mias': mias, 'indicadores': indicadores,
-        'comunidades': Comunidad.objects.order_by('nombre'),
+        'comunidades': comunidades_de(request.user).order_by('nombre'),
         'estados': E.choices, 'prioridades': Tarea.Prioridad.choices,
         'admin_section': 'operaciones',
     }
@@ -122,7 +125,7 @@ def crear(request):
     incidencia = None
     incidencia_id = entero_o_none(request.GET.get('incidencia') or request.POST.get('incidencia'))
     if incidencia_id:
-        incidencia = get_object_or_404(Incidencia, pk=incidencia_id)
+        incidencia = get_object_or_404(incidencias_de(request.user), pk=incidencia_id)
         inicial.update({
             'titulo': incidencia.titulo,
             'comunidad': incidencia.comunidad_id,
@@ -138,7 +141,7 @@ def crear(request):
     mantencion = None
     mantencion_id = entero_o_none(request.GET.get('mantencion') or request.POST.get('mantencion'))
     if mantencion_id and not incidencia:
-        mantencion = get_object_or_404(Mantencion.objects.select_related('plan'), pk=mantencion_id)
+        mantencion = get_object_or_404(mantenciones_de(request.user).select_related('plan'), pk=mantencion_id)
         plan = mantencion.plan
         inicial.update({
             'titulo': f'{plan.nombre} ({mantencion.fecha_programada:%d-%m-%Y})',
@@ -153,7 +156,7 @@ def crear(request):
         })
 
     origen = incidencia or mantencion
-    form = TareaForm(request.POST or None, initial=inicial)
+    form = limitar_comunidades(TareaForm(request.POST or None, initial=inicial), request.user)
     if form.is_valid():
         with transaction.atomic():
             tarea = form.save(commit=False)
@@ -182,7 +185,8 @@ def crear(request):
 @login_required
 def detalle(request, pk):
     tarea = get_object_or_404(
-        Tarea.objects.select_related('comunidad', 'responsable', 'creada_por', 'incidencia', 'mantencion__plan', 'proveedor'), pk=pk)
+        tareas_de(request.user).select_related(
+            'comunidad', 'responsable', 'creada_por', 'incidencia', 'mantencion__plan', 'proveedor'), pk=pk)
     return render(request, 'operaciones/detalle.html', {
         'tarea': tarea,
         'comentarios': tarea.comentarios.select_related('autor'),
@@ -198,8 +202,8 @@ def detalle(request, pk):
 @login_required
 @permission_required('operaciones.change_tarea', raise_exception=True)
 def editar(request, pk):
-    tarea = get_object_or_404(Tarea, pk=pk)
-    form = TareaForm(request.POST or None, instance=tarea)
+    tarea = get_object_or_404(tareas_de(request.user), pk=pk)
+    form = limitar_comunidades(TareaForm(request.POST or None, instance=tarea), request.user)
     if form.is_valid():
         cambios = [form.fields[c].label for c in form.changed_data]
         form.save()
@@ -215,7 +219,7 @@ def editar(request, pk):
 @login_required
 @require_POST
 def cambiar_estado(request, pk):
-    tarea = get_object_or_404(Tarea, pk=pk)
+    tarea = get_object_or_404(tareas_de(request.user), pk=pk)
     if not puede_actualizar(request.user, tarea):
         raise PermissionDenied
 
@@ -256,7 +260,7 @@ def cambiar_estado(request, pk):
 @login_required
 @require_POST
 def comentar(request, pk):
-    tarea = get_object_or_404(Tarea, pk=pk)
+    tarea = get_object_or_404(tareas_de(request.user), pk=pk)
     form = ComentarioForm(request.POST)
     if form.is_valid() and form.cleaned_data['texto'].strip():
         comentario = form.save(commit=False)

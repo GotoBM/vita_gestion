@@ -1,0 +1,44 @@
+{% extends 'admin_vita/base_admin.html' %}
+{% block title %}Roles y permisos{% endblock %}
+{% block breadcrumb %}Configuración / Roles y permisos{% endblock %}
+{% block content %}
+<section class="page-heading">
+  <div>
+    <p class="eyebrow">CONFIGURACIÓN</p>
+    <h1>Roles y permisos</h1>
+    <p class="page-subtitle">Qué puede hacer cada rol y qué información ve. Los permisos se validan en el servidor, no solo en la pantalla.</p>
+  </div>
+</section>
+{% with seccion='roles' %}{% include 'accesos/_subnav.html' %}{% endwith %}
+
+<div class="table-wrap op-table-wrap">
+  <table class="vita-table ac-matriz">
+    <thead>
+      <tr><th>Puede…</th><th>Administrador general</th><th>Administrador de comunidad</th><th>Personal administrativo</th><th>Personal operativo</th><th>Proveedor (portal)</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><strong>Comunidades que ve</strong></td><td>Todas</td><td>Asignadas</td><td>Asignadas</td><td>Solo lo asignado a él</td><td>Solo sus trabajos</td></tr>
+      <tr><td>Crear comunidades</td><td>✔</td><td>—</td><td>—</td><td>—</td><td>—</td></tr>
+      <tr><td>Editar comunidades y unidades</td><td>✔</td><td>✔</td><td>—</td><td>—</td><td>—</td></tr>
+      <tr><td>Ver y registrar residentes</td><td>✔</td><td>✔</td><td>✔</td><td>—</td><td>—</td></tr>
+      <tr><td>Crear y editar tareas</td><td>✔</td><td>✔</td><td>✔</td><td>Actualiza las suyas</td><td>Actualiza las suyas</td></tr>
+      <tr><td>Validar cierre de tareas</td><td>✔</td><td>✔</td><td>—</td><td>—</td><td>—</td></tr>
+      <tr><td>Reportar incidencias</td><td>✔</td><td>✔</td><td>✔</td><td>✔</td><td>—</td></tr>
+      <tr><td>Gestionar incidencias</td><td>✔</td><td>✔</td><td>✔</td><td>Las asignadas</td><td>—</td></tr>
+      <tr><td>Programar mantenciones</td><td>✔</td><td>✔</td><td>✔</td><td>—</td><td>—</td></tr>
+      <tr><td>Confirmar fechas y validar mantenciones</td><td>✔</td><td>✔</td><td>—</td><td>—</td><td>—</td></tr>
+      <tr><td>Ver proveedores</td><td>✔</td><td>✔</td><td>✔</td><td>—</td><td>—</td></tr>
+      <tr><td>Registrar y editar proveedores</td><td>✔</td><td>—</td><td>—</td><td>—</td><td>—</td></tr>
+      <tr><td>Evaluar proveedores</td><td>✔</td><td>✔</td><td>—</td><td>—</td><td>—</td></tr>
+      <tr><td>Gestionar usuarios y ver auditoría</td><td>✔</td><td>—</td><td>—</td><td>—</td><td>—</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<div class="community-grid ac-roles-info">
+  {% for clave, r in roles.items %}
+  <article class="community-card"><span class="op-badge rol-{{ clave }}">{{ r.nombre }}</span><p class="op-muted">{{ r.descripcion }}</p></article>
+  {% endfor %}
+</div>
+<p class="op-muted ac-nota">Los portales de <strong>Comité</strong> y <strong>Residente</strong> definidos en la especificación aún no están construidos. Lo asignado a una persona (como responsable o creador) siempre es visible para ella.</p>
+{% endblock %}

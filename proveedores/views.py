@@ -14,6 +14,7 @@ from django.views.decorators.http import require_POST
 from comunidades.models import Comunidad
 from mantenciones.models import Mantencion
 from operaciones.models import Tarea
+from accesos.alcance import comunidades_de, mantenciones_de, tareas_de
 from .forms import AccesoPortalForm, DesactivarForm, DocumentoForm, EvaluacionForm, ProveedorForm
 from .models import CategoriaProveedor, DocumentoProveedor, HistorialProveedor, Proveedor
 
@@ -40,6 +41,7 @@ def ir_a(proveedor, pestana='general'):
 
 
 @login_required
+@permission_required('proveedores.view_proveedor', raise_exception=True)
 def lista(request):
     q = request.GET.get('q', '').strip()
     categoria_id = entero_o_none(request.GET.get('categoria'))
@@ -72,7 +74,7 @@ def lista(request):
         'q': q, 'categoria_id': categoria_id, 'comunidad_id': comunidad_id, 'estado': estado,
         'filtros_qs': filtros.urlencode(),
         'categorias': CategoriaProveedor.objects.filter(activa=True),
-        'comunidades': Comunidad.objects.order_by('nombre'),
+        'comunidades': comunidades_de(request.user).order_by('nombre'),
         'admin_section': 'proveedores',
     })
 
@@ -108,14 +110,15 @@ def editar(request, pk):
 
 
 @login_required
+@permission_required('proveedores.view_proveedor', raise_exception=True)
 def detalle(request, pk):
     proveedor = get_object_or_404(Proveedor.objects.prefetch_related('categorias', 'comunidades'), pk=pk)
     pestana = request.GET.get('tab', 'general')
     if pestana not in dict(PESTANAS):
         pestana = 'general'
 
-    tareas = Tarea.objects.filter(proveedor=proveedor).select_related('comunidad', 'incidencia')
-    mantenciones = Mantencion.objects.filter(proveedor_registrado=proveedor).select_related('plan__comunidad')
+    tareas = tareas_de(request.user).filter(proveedor=proveedor).select_related('comunidad', 'incidencia')
+    mantenciones = mantenciones_de(request.user).filter(proveedor_registrado=proveedor).select_related('plan__comunidad')
     abiertas = tareas.filter(estado__in=Tarea.ESTADOS_ABIERTOS).count() + \
         mantenciones.filter(estado__in=Mantencion.ESTADOS_PENDIENTES).count()
     documentos = list(proveedor.documentos.select_related('subido_por'))
@@ -187,6 +190,7 @@ def subir_documento(request, pk):
 
 
 @login_required
+@permission_required('proveedores.view_documentoproveedor', raise_exception=True)
 def documento(request, pk, doc_id):
     doc = get_object_or_404(DocumentoProveedor, pk=doc_id, proveedor_id=pk)
     try:

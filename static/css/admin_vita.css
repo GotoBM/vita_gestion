@@ -510,7 +510,7 @@ a.activity-item:hover strong,a.upcoming-item:hover strong{color:var(--forest);te
 .pv-tags{display:flex;flex-wrap:wrap;gap:5px;margin:8px 0}
 .pv-tags span{font-size:10px;background:#edf1e9;color:#4f6448;padding:3px 8px;border-radius:20px}
 .pv-tags-lg span{font-size:12px;padding:6px 12px}
-.pv-checks ul,.pv-checks div{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:4px 12px;max-height:240px;overflow:auto;border:1px solid var(--line);border-radius:9px;padding:10px 12px;background:#fff}
+.pv-checks>ul,.pv-checks>div{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:4px 12px;max-height:240px;overflow:auto;border:1px solid var(--line);border-radius:9px;padding:10px 12px;background:#fff}
 .pv-checks label{display:flex;align-items:center;gap:7px;font-weight:400!important;font-size:12px;cursor:pointer}
 .pv-checks input{width:auto!important;min-height:0!important}
 .pv-tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin:4px 0 18px;overflow-x:auto}
@@ -541,3 +541,26 @@ body.portal{background:var(--page)}
 .portal-hechos{margin-top:18px}
 .portal-back{margin:0 0 6px;font-size:13px}
 @media(max-width:760px){.portal-top{padding:12px 16px}.portal-main{padding:20px 16px 40px}}
+
+/* ===== Usuarios y roles ===== */
+.ac-grid{grid-template-columns:minmax(0,1.4fr) minmax(280px,.8fr)}
+.ac-grid .community-form{max-width:none}
+.ac-roles{display:grid;gap:8px}
+.ac-rol{display:flex!important;align-items:flex-start;gap:10px;padding:11px 13px;border:1px solid var(--line);border-radius:10px;cursor:pointer;background:#fff;font-weight:400!important}
+.ac-rol input{width:auto!important;min-height:0!important;margin-top:3px}
+.ac-rol span{display:flex;flex-direction:column;gap:2px}
+.ac-rol strong{font-size:13px;color:var(--charcoal)}
+.ac-rol small{font-size:11px;color:var(--muted);font-weight:400}
+.ac-rol:has(input:checked){border-color:var(--forest);background:#f3f6f1;box-shadow:inset 0 0 0 1px var(--forest)}
+.ac-roles.is-disabled,.pv-checks.is-disabled{opacity:.6;pointer-events:none}
+.op-badge.rol-admin_general{background:#354B3D;color:#fff}
+.op-badge.rol-admin_comunidad{background:#89977D;color:#fff}
+.op-badge.rol-administrativo{background:#eef0f5;color:#4f5d78}
+.op-badge.rol-operativo{background:#f6ece5;color:#9a6443}
+.ac-matriz td:not(:first-child),.ac-matriz th:not(:first-child){text-align:center}
+.ac-roles-info{margin-top:18px}
+.ac-roles-info .community-card p{margin:10px 0 0}
+.ac-nota{margin-top:14px}
+@media(max-width:900px){.ac-grid{grid-template-columns:1fr}}
+
+.pv-checks>div>div,.pv-checks>ul>li{border:0;padding:0;margin:0;background:none;max-height:none;overflow:visible;display:block}

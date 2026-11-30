@@ -1,0 +1,5 @@
+<nav class="pv-tabs" aria-label="Secciones de configuración">
+  {% if perms.accesos.gestionar_usuarios %}<a href="{% url 'accesos:usuarios' %}" class="{% if seccion == 'usuarios' %}is-current{% endif %}">Usuarios</a>{% endif %}
+  <a href="{% url 'accesos:roles' %}" class="{% if seccion == 'roles' %}is-current{% endif %}">Roles y permisos</a>
+  {% if perms.accesos.view_registroauditoria %}<a href="{% url 'accesos:auditoria' %}" class="{% if seccion == 'auditoria' %}is-current{% endif %}">Auditoría</a>{% endif %}
+</nav>

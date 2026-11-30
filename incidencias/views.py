@@ -13,6 +13,9 @@ from django.utils import timezone
 from django.views.decorators.http import require_POST
 
 from comunidades.models import Comunidad
+from accesos.alcance import (
+    comunidades_de, incidencias_de, limitar_comunidades, limitar_unidades, residentes_de,
+)
 from .forms import CambioEstadoForm, ComentarioForm, FotosForm, IncidenciaForm
 from .models import FotoIncidencia, HistorialIncidencia, Incidencia
 
@@ -34,6 +37,16 @@ def guardar_fotos(incidencia, archivos, usuario, tipo, descripcion=''):
             incidencia=incidencia, archivo=archivo, tipo=tipo, descripcion=descripcion, subida_por=usuario)
 
 
+def limitar_form(form, usuario):
+    """Comunidad, unidad y residente: solo opciones de las comunidades del usuario."""
+    limitar_comunidades(form, usuario)
+    limitar_unidades(form, usuario)
+    if 'residente' in form.fields:
+        form.fields['residente'].queryset = form.fields['residente'].queryset.filter(
+            pk__in=residentes_de(usuario).values('pk'))
+    return form
+
+
 def entero_o_none(valor):
     try:
         numero = int(valor)
@@ -50,7 +63,7 @@ def lista(request):
     prioridad = request.GET.get('prioridad', '')
     categoria = request.GET.get('categoria', '')
 
-    base = Incidencia.objects.select_related('comunidad', 'responsable', 'residente')
+    base = incidencias_de(request.user).select_related('comunidad', 'responsable', 'residente')
     if comunidad_id:
         base = base.filter(comunidad_id=comunidad_id)
     if q:
@@ -84,7 +97,7 @@ def lista(request):
         'incidencias': page_obj, 'page_obj': page_obj, 'total': page_obj.paginator.count,
         'q': q, 'comunidad_id': comunidad_id, 'estado': estado, 'prioridad': prioridad, 'categoria': categoria,
         'indicadores': indicadores, 'filtros_qs': filtros.urlencode(),
-        'comunidades': Comunidad.objects.order_by('nombre'),
+        'comunidades': comunidades_de(request.user).order_by('nombre'),
         'estados': E.choices, 'prioridades': Incidencia.Prioridad.choices,
         'categorias': Incidencia.Categoria.choices,
         'admin_section': 'incidencias',
@@ -94,8 +107,8 @@ def lista(request):
 @login_required
 @permission_required('incidencias.add_incidencia', raise_exception=True)
 def crear(request):
-    form = IncidenciaForm(request.POST or None, request.FILES or None,
-                          initial={'comunidad': entero_o_none(request.GET.get('comunidad'))})
+    form = limitar_form(IncidenciaForm(request.POST or None, request.FILES or None,
+                                       initial={'comunidad': entero_o_none(request.GET.get('comunidad'))}), request.user)
     if form.is_valid():
         with transaction.atomic():
             incidencia = form.save(commit=False)
@@ -117,7 +130,8 @@ def crear(request):
 @login_required
 def detalle(request, pk):
     incidencia = get_object_or_404(
-        Incidencia.objects.select_related('comunidad', 'unidad', 'residente', 'responsable', 'registrada_por'), pk=pk)
+        incidencias_de(request.user).select_related(
+            'comunidad', 'unidad', 'residente', 'responsable', 'registrada_por'), pk=pk)
     fotos = list(incidencia.fotos.select_related('subida_por'))
     tareas = list(incidencia.tareas.select_related('responsable'))
     mantenciones = list(incidencia.mantenciones.select_related('plan'))
@@ -141,8 +155,8 @@ def detalle(request, pk):
 @login_required
 @permission_required('incidencias.change_incidencia', raise_exception=True)
 def editar(request, pk):
-    incidencia = get_object_or_404(Incidencia, pk=pk)
-    form = IncidenciaForm(request.POST or None, instance=incidencia)
+    incidencia = get_object_or_404(incidencias_de(request.user), pk=pk)
+    form = limitar_form(IncidenciaForm(request.POST or None, instance=incidencia), request.user)
     if form.is_valid():
         cambios = [form.fields[c].label for c in form.changed_data]
         form.save()
@@ -159,7 +173,7 @@ def editar(request, pk):
 @login_required
 @require_POST
 def cambiar_estado(request, pk):
-    incidencia = get_object_or_404(Incidencia, pk=pk)
+    incidencia = get_object_or_404(incidencias_de(request.user), pk=pk)
     if not puede_actualizar(request.user, incidencia):
         raise PermissionDenied
     form = CambioEstadoForm(request.POST)
@@ -200,7 +214,7 @@ def cambiar_estado(request, pk):
 @login_required
 @require_POST
 def subir_fotos(request, pk):
-    incidencia = get_object_or_404(Incidencia, pk=pk)
+    incidencia = get_object_or_404(incidencias_de(request.user), pk=pk)
     if not puede_actualizar(request.user, incidencia):
         raise PermissionDenied
     form = FotosForm(request.POST, request.FILES)
@@ -221,7 +235,7 @@ def subir_fotos(request, pk):
 @login_required
 def foto(request, pk, foto_id):
     """Entrega una fotografía privada solo a usuarios con sesión."""
-    foto = get_object_or_404(FotoIncidencia, pk=foto_id, incidencia_id=pk)
+    foto = get_object_or_404(FotoIncidencia, pk=foto_id, incidencia__in=incidencias_de(request.user), incidencia_id=pk)
     try:
         archivo = foto.archivo.open('rb')
     except FileNotFoundError:
@@ -238,7 +252,7 @@ def foto(request, pk, foto_id):
 def eliminar_foto(request, pk, foto_id):
     if not request.user.has_perm('incidencias.delete_fotoincidencia'):
         raise PermissionDenied
-    foto = get_object_or_404(FotoIncidencia, pk=foto_id, incidencia_id=pk)
+    foto = get_object_or_404(FotoIncidencia, pk=foto_id, incidencia__in=incidencias_de(request.user), incidencia_id=pk)
     foto.archivo.delete(save=False)
     foto.delete()
     registrar(foto.incidencia, request.user, f'Eliminó una fotografía ({foto.get_tipo_display().lower()})')
@@ -249,7 +263,7 @@ def eliminar_foto(request, pk, foto_id):
 @login_required
 @require_POST
 def comentar(request, pk):
-    incidencia = get_object_or_404(Incidencia, pk=pk)
+    incidencia = get_object_or_404(incidencias_de(request.user), pk=pk)
     form = ComentarioForm(request.POST)
     if form.is_valid() and form.cleaned_data['texto'].strip():
         comentario = form.save(commit=False)

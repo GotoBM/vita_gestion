@@ -29,10 +29,12 @@
         </p>
     </div>
 
+    {% if perms.comunidades.change_comunidad %}
     <a class="button-primary" href="{% url 'comunidades:editar' comunidad.pk %}">
         <i class="bi bi-pencil"></i>
         Editar comunidad
     </a>
+    {% endif %}
 </section>
 
 {% if messages %}
@@ -143,10 +145,12 @@
             <p>Departamentos, casas y espacios asociados.</p>
         </div>
 
+        {% if perms.comunidades.add_unidad %}
         <a class="button-primary" href="{% url 'comunidades:crear_unidad' comunidad.pk %}">
             <i class="bi bi-plus-lg"></i>
             Agregar unidad
         </a>
+        {% endif %}
     </div>
 
     <div class="community-unit-toolbar">
@@ -243,6 +247,7 @@
                                 los residentes de esta comunidad.
                             </p>
 
+                            {% if perms.comunidades.add_unidad %}
                             <a
                                 class="button-secondary"
                                 href="{% url 'comunidades:crear_unidad' comunidad.pk %}"
@@ -250,6 +255,7 @@
                                 <i class="bi bi-plus-lg"></i>
                                 Agregar primera unidad
                             </a>
+                            {% endif %}
                         </td>
                     </tr>
                 {% endfor %}

@@ -1,0 +1,67 @@
+{% extends 'admin_vita/base_admin.html' %}
+{% block title %}Usuarios{% endblock %}
+{% block breadcrumb %}Configuración / Usuarios{% endblock %}
+{% block content %}
+<section class="page-heading">
+  <div>
+    <p class="eyebrow">CONFIGURACIÓN</p>
+    <h1>Usuarios y accesos</h1>
+    <p class="page-subtitle">Quién entra al sistema, con qué rol y a qué comunidades. Los accesos de proveedores se gestionan desde la ficha de cada proveedor.</p>
+  </div>
+  <a class="button-primary" href="{% url 'accesos:crear' %}"><i class="bi bi-person-plus"></i> Nuevo usuario</a>
+</section>
+{% with seccion='usuarios' %}{% include 'accesos/_subnav.html' %}{% endwith %}
+
+{% for message in messages %}<div class="vita-message{% if message.tags == 'error' %} is-error{% endif %}">{{ message }}</div>{% endfor %}
+{% if sin_rol %}
+<div class="mt-aviso"><i class="bi bi-person-exclamation"></i><div><strong>{{ sin_rol }} usuario{{ sin_rol|pluralize }} sin rol.</strong> Por seguridad, una cuenta sin rol solo ve lo que tiene asignado como responsable. <a class="op-link" href="?rol=sin_rol">Ver y asignar rol</a>.</div></div>
+{% endif %}
+
+<div class="community-toolbar">
+  <form method="get" class="community-filters">
+    <input type="search" name="q" value="{{ q }}" placeholder="Buscar nombre, usuario o correo" aria-label="Buscar usuarios">
+    <select name="rol" aria-label="Rol">
+      <option value="">Todos los roles</option>
+      {% for valor, nombre in roles_choices %}<option value="{{ valor }}" {% if rol == valor %}selected{% endif %}>{{ nombre }}</option>{% endfor %}
+      <option value="sin_rol" {% if rol == 'sin_rol' %}selected{% endif %}>Sin rol</option>
+    </select>
+    <select name="comunidad" aria-label="Comunidad">
+      <option value="">Todas las comunidades</option>
+      {% for c in comunidades %}<option value="{{ c.pk }}" {% if comunidad_id == c.pk|stringformat:'s' %}selected{% endif %}>{{ c.nombre }}</option>{% endfor %}
+    </select>
+    <select name="estado" aria-label="Estado">
+      <option value="activos" {% if estado == 'activos' %}selected{% endif %}>Activos</option>
+      <option value="inactivos" {% if estado == 'inactivos' %}selected{% endif %}>Inactivos</option>
+      <option value="todos" {% if estado == 'todos' %}selected{% endif %}>Todos</option>
+    </select>
+    <button class="button-secondary" type="submit"><i class="bi bi-search"></i> Filtrar</button>
+  </form>
+  <span class="result-count">{{ total }} usuario{{ total|pluralize }}</span>
+</div>
+
+<div class="table-wrap op-table-wrap">
+  <table class="vita-table">
+    <thead><tr><th>Persona</th><th>Rol</th><th>Comunidades</th><th>Último acceso</th><th>Estado</th></tr></thead>
+    <tbody>
+      {% for u in usuarios %}
+      <tr>
+        <td><a class="op-link" href="{% url 'accesos:editar' u.pk %}"><strong>{{ u.get_full_name|default:u.username }}</strong></a><br><small>{{ u.username }}{% if u.email %} · {{ u.email }}{% endif %}</small></td>
+        <td>{% if u.is_superuser %}<span class="op-badge prioridad-urgente">Superusuario</span>{% elif u.perfil %}<span class="op-badge rol-{{ u.perfil.rol }}">{{ u.perfil.get_rol_display }}</span>{% else %}<span class="op-badge op-atrasada">Sin rol</span>{% endif %}</td>
+        <td>{% if u.is_superuser or u.perfil.es_global %}<small>Todas</small>{% elif u.perfil %}{% for c in u.perfil.comunidades.all %}{{ c.nombre }}{% if not forloop.last %}, {% endif %}{% empty %}<small>Ninguna</small>{% endfor %}{% else %}—{% endif %}</td>
+        <td>{{ u.last_login|date:'d-m-Y H:i'|default:'Nunca' }}</td>
+        <td><span class="community-state {% if u.is_active %}is-active{% else %}is-inactive{% endif %}">{% if u.is_active %}Activo{% else %}Inactivo{% endif %}</span></td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="5" class="table-empty">No hay usuarios con esos filtros.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% if page_obj.has_other_pages %}
+<nav class="community-pagination" aria-label="Paginación">
+  {% if page_obj.has_previous %}<a href="?page={{ page_obj.previous_page_number }}&q={{ q|urlencode }}&rol={{ rol }}&comunidad={{ comunidad_id }}&estado={{ estado }}"><i class="bi bi-chevron-left"></i> Anterior</a>{% else %}<span class="disabled"><i class="bi bi-chevron-left"></i> Anterior</span>{% endif %}
+  <span class="pagination-info">Página {{ page_obj.number }} de {{ page_obj.paginator.num_pages }}</span>
+  {% if page_obj.has_next %}<a href="?page={{ page_obj.next_page_number }}&q={{ q|urlencode }}&rol={{ rol }}&comunidad={{ comunidad_id }}&estado={{ estado }}">Siguiente <i class="bi bi-chevron-right"></i></a>{% else %}<span class="disabled">Siguiente <i class="bi bi-chevron-right"></i></span>{% endif %}
+</nav>
+{% endif %}
+{% endblock %}

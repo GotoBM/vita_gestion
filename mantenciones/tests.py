@@ -12,6 +12,7 @@ from django.test import TestCase
 from django.urls import reverse
 from django.utils import timezone
 
+from accesos.models import PerfilUsuario
 from comunidades.models import Comunidad
 from incidencias.models import Incidencia
 from operaciones.models import Tarea
@@ -41,9 +42,9 @@ class Base(TestCase):
         cls.admin = Usuario.objects.create_superuser('admin_mt', 'a@example.com', CLAVE)
         cls.tecnico = Usuario.objects.create_user('tecnico', password=CLAVE)
         cls.editor = Usuario.objects.create_user('editor', password=CLAVE)
-        cls.editor.user_permissions.add(*Permission.objects.filter(
-            codename__in=['add_planmantencion', 'change_planmantencion', 'change_mantencion']))
         cls.comunidad = Comunidad.objects.create(nombre='Torres del Parque', direccion='Calle 4', comuna='Ñuñoa')
+        perfil = PerfilUsuario.objects.create(usuario=cls.editor, rol='administrativo')
+        perfil.comunidades.add(cls.comunidad)
         cls.hoy = timezone.localdate()
 
     def plan(self, **datos):
@@ -288,5 +289,5 @@ class ArchivosTests(Base):
         self.client.login(username='otro', password=CLAVE)
         pdf = SimpleUploadedFile('c.pdf', b'%PDF-1.4', content_type='application/pdf')
         r = self.client.post(reverse('mantenciones:subir_archivos', args=[self.m.pk]), {'tipo': 'certificado', 'archivos': [pdf]})
-        self.assertEqual(r.status_code, 403)
+        self.assertEqual(r.status_code, 404)
         self.assertIsNotNone(otro)

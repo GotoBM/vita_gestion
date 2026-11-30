@@ -147,7 +147,7 @@ class EstadoYFotosTests(BaseIncidencias):
         inc = self.crear()
         self.client.login(username='conserje', password=CLAVE)
         r = self.client.post(reverse('incidencias:cambiar_estado', args=[inc.pk]), {'estado': 'resuelta'})
-        self.assertEqual(r.status_code, 403)
+        self.assertEqual(r.status_code, 404)  # no está asignado ni es de su comunidad: ni siquiera la ve
 
     def test_subir_foto_despues_y_verla_solo_con_sesion(self):
         inc = self.crear(responsable=self.conserje)

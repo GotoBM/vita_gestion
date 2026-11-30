@@ -4,22 +4,34 @@ from django.contrib.auth.decorators import login_required, permission_required
 from django.core.exceptions import PermissionDenied
 from django.core.paginator import Paginator
 from django.db import IntegrityError, transaction
-from django.db.models import Q
+from django.db.models import Prefetch, Q
 from django.http import HttpResponseNotAllowed
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils.dateparse import parse_date
 from django.views.decorators.http import require_POST
 from datetime import date
 
+from accesos.alcance import comunidades_de, ids_comunidades, es_global, limitar_unidades, residentes_de
 from .forms import ResidenteForm, RelacionUnidadForm
 from .models import Residente, RelacionUnidad
 from comunidades.models import Comunidad
 
 
+def relaciones_de(usuario, residente):
+    return relaciones_visibles(usuario).filter(residente=residente)
+
+
+def relaciones_visibles(usuario):
+    relaciones = RelacionUnidad.objects.all()
+    if not es_global(usuario):
+        relaciones = relaciones.filter(unidad__comunidad__pk__in=ids_comunidades(usuario))
+    return relaciones
+
+
 @login_required
 def lista(request):
-    qs = Residente.objects.prefetch_related(
-        'relaciones__unidad__comunidad'
+    qs = residentes_de(request.user).prefetch_related(
+        Prefetch('relaciones', queryset=relaciones_visibles(request.user).select_related('unidad__comunidad'))
     )
 
     q = request.GET.get('q', '').strip()
@@ -55,7 +67,7 @@ def lista(request):
             'q': q,
             'comunidad_id': comunidad_id,
             'estado': estado,
-            'comunidades': Comunidad.objects.filter(estado='activa'),
+            'comunidades': comunidades_de(request.user).filter(estado='activa'),
             'total': paginator.count,
             'admin_section': 'residentes',
         }
@@ -91,13 +103,13 @@ def crear(request):
 @login_required
 def detalle(request, pk):
     residente = get_object_or_404(
-        Residente.objects.prefetch_related(
+        residentes_de(request.user).prefetch_related(
             'relaciones__unidad__comunidad'
         ),
         pk=pk
     )
 
-    relaciones = residente.relaciones.select_related(
+    relaciones = relaciones_de(request.user, residente).select_related(
         'unidad__comunidad'
     ).all()
 
@@ -116,7 +128,7 @@ def detalle(request, pk):
 @login_required
 @permission_required('residentes.change_residente', raise_exception=True)
 def editar(request, pk):
-    residente = get_object_or_404(Residente, pk=pk)
+    residente = get_object_or_404(residentes_de(request.user), pk=pk)
 
     form = ResidenteForm(
         request.POST or None,
@@ -145,12 +157,12 @@ def editar(request, pk):
 @login_required
 @permission_required('residentes.add_relacionunidad', raise_exception=True)
 def agregar_relacion(request, pk):
-    residente = get_object_or_404(Residente, pk=pk)
+    residente = get_object_or_404(residentes_de(request.user), pk=pk)
 
-    form = RelacionUnidadForm(
+    form = limitar_unidades(RelacionUnidadForm(
         request.POST or None,
         residente=residente
-    )
+    ), request.user)
 
     if form.is_valid():
         try:
@@ -185,19 +197,18 @@ def agregar_relacion(request, pk):
 @login_required
 @permission_required('residentes.change_relacionunidad', raise_exception=True)
 def editar_relacion(request, pk, relacion_id):
-    residente = get_object_or_404(Residente, pk=pk)
+    residente = get_object_or_404(residentes_de(request.user), pk=pk)
 
     relacion = get_object_or_404(
-        RelacionUnidad,
-        pk=relacion_id,
-        residente=residente
+        relaciones_de(request.user, residente),
+        pk=relacion_id
     )
 
-    form = RelacionUnidadForm(
+    form = limitar_unidades(RelacionUnidadForm(
         request.POST or None,
         instance=relacion,
         residente=residente
-    )
+    ), request.user)
 
     if form.is_valid():
         try:
@@ -231,12 +242,11 @@ def editar_relacion(request, pk, relacion_id):
 @permission_required('residentes.change_relacionunidad', raise_exception=True)
 @require_POST
 def finalizar_relacion(request, pk, relacion_id):
-    residente = get_object_or_404(Residente, pk=pk)
+    residente = get_object_or_404(residentes_de(request.user), pk=pk)
 
     relacion = get_object_or_404(
-        RelacionUnidad,
-        pk=relacion_id,
-        residente=residente
+        relaciones_de(request.user, residente),
+        pk=relacion_id
     )
 
     if not relacion.vigente:
@@ -279,12 +289,11 @@ def finalizar_relacion(request, pk, relacion_id):
 @permission_required('residentes.delete_relacionunidad', raise_exception=True)
 @require_POST
 def eliminar_relacion(request, pk, relacion_id):
-    residente = get_object_or_404(Residente, pk=pk)
+    residente = get_object_or_404(residentes_de(request.user), pk=pk)
 
     relacion = get_object_or_404(
-        RelacionUnidad,
-        pk=relacion_id,
-        residente=residente
+        relaciones_de(request.user, residente),
+        pk=relacion_id
     )
 
     relacion.delete()

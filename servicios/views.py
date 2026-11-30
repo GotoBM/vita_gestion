@@ -279,30 +279,32 @@ ADMIN_MODULES = {
 def dashboard_vita(request):
     """Panel principal con indicadores conectados a la base de datos."""
 
-    from comunidades.models import Unidad
-    from residentes.models import Residente
+    from accesos.alcance import (
+        comunidades_de, incidencias_de, mantenciones_de, residentes_de, tareas_de, unidades_de,
+    )
+    u = request.user
 
-    comunidades_activas = Comunidad.objects.filter(
+    comunidades_activas = comunidades_de(u).filter(
         estado='activa'
     ).count()
 
-    unidades_activas = Unidad.objects.filter(
+    unidades_activas = unidades_de(u).filter(
         activa=True,
         comunidad__estado='activa'
     ).count()
 
-    residentes_activos = Residente.objects.filter(
+    residentes_activos = residentes_de(u).filter(
         estado='activo'
     ).count()
 
     hoy = timezone.localdate()
-    tareas_abiertas = Tarea.objects.filter(estado__in=Tarea.ESTADOS_ABIERTOS).select_related('comunidad')
+    tareas_abiertas = tareas_de(u).filter(estado__in=Tarea.ESTADOS_ABIERTOS).select_related('comunidad')
     atrasadas = tareas_abiertas.filter(fecha_limite__lt=hoy).count()
 
-    incidencias_abiertas = Incidencia.objects.filter(estado__in=Incidencia.ESTADOS_ABIERTOS)
+    incidencias_abiertas = incidencias_de(u).filter(estado__in=Incidencia.ESTADOS_ABIERTOS)
     urgentes = incidencias_abiertas.filter(prioridad='urgente').count()
 
-    proximas_mant = Mantencion.objects.filter(
+    proximas_mant = mantenciones_de(u).filter(
         estado__in=[Mantencion.Estado.POR_CONFIRMAR, Mantencion.Estado.PROGRAMADA],
         fecha_programada__gte=hoy, fecha_programada__lte=hoy + timedelta(days=30),
     ).select_related('plan__comunidad')
@@ -315,21 +317,21 @@ def dashboard_vita(request):
             'community': h.tarea.comunidad.nombre, 'icon': 'bi-list-check', 'tone': 'sage',
             'url': reverse('operaciones:detalle', args=[h.tarea_id]),
         }
-        for h in HistorialTarea.objects.select_related('tarea__comunidad')[:6]
+        for h in HistorialTarea.objects.filter(tarea__in=tareas_de(u)).select_related('tarea__comunidad')[:6]
     ] + [
         {
             'title': f'{h.incidencia.codigo} · {h.accion}', 'creado': h.creado,
             'community': h.incidencia.comunidad.nombre, 'icon': 'bi-exclamation-diamond', 'tone': 'terracotta',
             'url': reverse('incidencias:detalle', args=[h.incidencia_id]),
         }
-        for h in HistorialIncidencia.objects.select_related('incidencia__comunidad')[:6]
+        for h in HistorialIncidencia.objects.filter(incidencia__in=incidencias_de(u)).select_related('incidencia__comunidad')[:6]
     ] + [
         {
             'title': f'{h.mantencion.codigo} · {h.accion}', 'creado': h.creado,
             'community': h.mantencion.plan.comunidad.nombre, 'icon': 'bi-calendar2-check', 'tone': 'olive',
             'url': reverse('mantenciones:detalle', args=[h.mantencion_id]),
         }
-        for h in HistorialMantencion.objects.select_related('mantencion__plan__comunidad')[:6]
+        for h in HistorialMantencion.objects.filter(mantencion__in=mantenciones_de(u)).select_related('mantencion__plan__comunidad')[:6]
     ]
     actividad.sort(key=lambda a: a['creado'], reverse=True)
     for a in actividad:

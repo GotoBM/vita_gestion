@@ -171,6 +171,25 @@ Desde la ficha, la administración crea una cuenta para el proveedor (sin permis
 - Inicia mantenciones, informa la ejecución (queda siempre "En revisión" para la administración) y sube fotos y certificados.
 - No puede entrar al panel, al admin de Django, a residentes, a otras comunidades ni a trabajos de otros proveedores: `proveedores.middleware.PortalProveedorMiddleware` lo mantiene dentro del portal.
 
+## Roles, permisos y aislamiento entre comunidades (incorporado)
+
+Cuatro roles internos, definidos en `accesos/roles.py` y aplicados como grupos de Django (se sincronizan solos en cada `migrate`, o con `python manage.py sincronizar_roles`):
+
+| Rol | Ve | Puede |
+|---|---|---|
+| Administrador general | Todas las comunidades | Todo, incluida la gestión de usuarios y la auditoría |
+| Administrador de comunidad | Sus comunidades asignadas | Gestionar residentes, tareas, incidencias y mantenciones; confirmar y validar; evaluar proveedores |
+| Personal administrativo | Sus comunidades asignadas | Registrar y editar; no confirma mantenciones ni valida cierres |
+| Personal operativo | Solo lo que tiene asignado | Actualizar lo asignado y reportar incidencias |
+
+- **Aislamiento (RNF-15):** todas las vistas pasan sus consultas por `accesos/alcance.py`. Un registro de otra comunidad responde *404* aunque se escriba su id en la URL, y los selectores de los formularios solo ofrecen las comunidades propias. Lo asignado a una persona (responsable o creador) siempre es visible para ella.
+- Una cuenta **sin rol** solo ve lo que tiene asignado (por seguridad). El **superusuario** ve todo.
+- **Configuración → Usuarios** (`/gestion/configuracion/usuarios/`): alta, edición, rol, comunidades, activar/desactivar y restablecer contraseña. Nadie puede cambiar su propio rol ni desactivarse; solo un superusuario edita a otro superusuario.
+- **Auditoría** de cada cambio de cuentas (quién, a quién, qué, IP); no se puede editar ni borrar.
+- El menú y los botones se ocultan según permisos, pero la validación real ocurre en el servidor.
+
+Pendiente: portales de **Comité** y **Residente**, y **MFA** para cuentas privilegiadas (exigido por la especificación antes de producción).
+
 ## Inicio de sesión
 
 Todo el sitio usa el login propio en `/login/`. El admin de Django (`/admin/`) sigue disponible para usuarios *staff*.

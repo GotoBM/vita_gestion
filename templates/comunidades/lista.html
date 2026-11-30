@@ -15,10 +15,12 @@
         </p>
     </div>
 
+    {% if perms.comunidades.add_comunidad %}
     <a class="button-primary" href="{% url 'comunidades:crear' %}">
         <i class="bi bi-plus-lg"></i>
         Nueva comunidad
     </a>
+    {% endif %}
 </section>
 
 {% if messages %}
@@ -145,9 +147,11 @@
             </p>
 
             {% if not q and not estado %}
+                {% if perms.comunidades.add_comunidad %}
                 <a class="button-primary" href="{% url 'comunidades:crear' %}">
                     Crear comunidad
                 </a>
+                {% endif %}
             {% endif %}
 
         </div>

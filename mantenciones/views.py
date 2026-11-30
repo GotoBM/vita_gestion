@@ -17,6 +17,7 @@ from django.views.decorators.http import require_POST
 
 from comunidades.models import Comunidad
 from incidencias.models import HistorialIncidencia, Incidencia
+from accesos.alcance import comunidades_de, incidencias_de, limitar_comunidades, mantenciones_de, planes_de
 from .forms import ArchivosForm, CancelarForm, EjecucionForm, MantencionForm, PlanForm
 from .models import ArchivoMantencion, HistorialMantencion, Mantencion, PlanMantencion
 
@@ -76,7 +77,7 @@ def lista(request):
     estado = request.GET.get('estado', '')
     hoy = timezone.localdate()
 
-    base = Mantencion.objects.select_related('plan__comunidad', 'responsable')
+    base = mantenciones_de(request.user).select_related('plan__comunidad', 'responsable')
     if comunidad_id:
         base = base.filter(plan__comunidad_id=comunidad_id)
     if categoria in PlanMantencion.Categoria.values:
@@ -101,7 +102,7 @@ def lista(request):
     contexto = {
         'vista': vista, 'comunidad_id': comunidad_id, 'categoria': categoria, 'estado': estado,
         'indicadores': indicadores, 'filtros_qs': filtros_qs, 'filtros_sin_vista': filtros.urlencode(),
-        'comunidades': Comunidad.objects.order_by('nombre'),
+        'comunidades': comunidades_de(request.user).order_by('nombre'),
         'categorias': PlanMantencion.Categoria.choices,
         'estados': [('proxima', 'Próxima'), ('vencida', 'Vencida')] + list(E.choices),
         'puede_confirmar': request.user.has_perm(PERMISO_CONFIRMAR),
@@ -155,7 +156,7 @@ def generar(request):
     """Propone las próximas fechas de todos los planes activos (también existe el comando `generar_mantenciones`)."""
     if not request.user.has_perm(PERMISO_CONFIRMAR):
         raise PermissionDenied
-    creadas = sum(len(plan.generar_proximas(request.user)) for plan in PlanMantencion.objects.filter(activo=True))
+    creadas = sum(len(plan.generar_proximas(request.user)) for plan in planes_de(request.user).filter(activo=True))
     if creadas:
         messages.success(request, f'Se propusieron {creadas} fecha{"s" if creadas != 1 else ""}. Revísalas en "Por confirmar".')
     else:
@@ -173,14 +174,14 @@ def plan_crear(request):
     incidencia = None
     incidencia_id = entero_o_none(request.GET.get('incidencia') or request.POST.get('incidencia'))
     if incidencia_id:
-        incidencia = get_object_or_404(Incidencia, pk=incidencia_id)
+        incidencia = get_object_or_404(incidencias_de(request.user), pk=incidencia_id)
         inicial.update({
             'nombre': incidencia.titulo, 'comunidad': incidencia.comunidad_id, 'instalacion': incidencia.ubicacion,
             'categoria': CATEGORIA_DESDE_INCIDENCIA.get(incidencia.categoria, 'otra'), 'tipo': 'programada',
             'frecuencia': 'unica', 'responsable': incidencia.responsable_id,
             'descripcion': f'Originada por {incidencia.codigo}.\n\n{incidencia.descripcion}',
         })
-    form = PlanForm(request.POST or None, initial=inicial)
+    form = limitar_comunidades(PlanForm(request.POST or None, initial=inicial), request.user)
     if form.is_valid():
         with transaction.atomic():
             plan = form.save(commit=False)
@@ -210,7 +211,7 @@ def plan_crear(request):
 
 @login_required
 def plan_detalle(request, pk):
-    plan = get_object_or_404(PlanMantencion.objects.select_related('comunidad', 'responsable'), pk=pk)
+    plan = get_object_or_404(planes_de(request.user).select_related('comunidad', 'responsable'), pk=pk)
     mantenciones = plan.mantenciones.select_related('responsable').order_by('-fecha_programada')
     return render(request, 'mantenciones/plan_detalle.html', {
         'plan': plan, 'mantenciones': mantenciones,
@@ -223,8 +224,8 @@ def plan_detalle(request, pk):
 @login_required
 @permission_required('mantenciones.change_planmantencion', raise_exception=True)
 def plan_editar(request, pk):
-    plan = get_object_or_404(PlanMantencion, pk=pk)
-    form = PlanForm(request.POST or None, instance=plan)
+    plan = get_object_or_404(planes_de(request.user), pk=pk)
+    form = limitar_comunidades(PlanForm(request.POST or None, instance=plan), request.user)
     if form.is_valid():
         form.save()
         messages.success(request, 'Plan actualizado. Los cambios aplican a las fechas que se propongan desde ahora.')
@@ -239,7 +240,7 @@ def plan_editar(request, pk):
 def plan_generar(request, pk):
     if not request.user.has_perm(PERMISO_CONFIRMAR):
         raise PermissionDenied
-    plan = get_object_or_404(PlanMantencion, pk=pk)
+    plan = get_object_or_404(planes_de(request.user), pk=pk)
     creadas = plan.generar_proximas(request.user)
     messages.info(request, f'Se propusieron {len(creadas)} fecha(s).' if creadas else 'No hay fechas nuevas que proponer.')
     return redirect('mantenciones:plan', pk=pk)
@@ -250,7 +251,7 @@ def plan_generar(request, pk):
 # ---------------------------------------------------------------------------
 @login_required
 def detalle(request, pk):
-    m = get_object_or_404(Mantencion.objects.select_related(
+    m = get_object_or_404(mantenciones_de(request.user).select_related(
         'plan__comunidad', 'responsable', 'confirmada_por', 'incidencia', 'proveedor_registrado'), pk=pk)
     archivos = list(m.archivos.select_related('subido_por'))
     return render(request, 'mantenciones/detalle.html', {
@@ -273,7 +274,7 @@ def detalle(request, pk):
 def confirmar(request, pk):
     if not request.user.has_perm(PERMISO_CONFIRMAR):
         raise PermissionDenied
-    m = get_object_or_404(Mantencion, pk=pk, estado=E.POR_CONFIRMAR)
+    m = get_object_or_404(mantenciones_de(request.user), pk=pk, estado=E.POR_CONFIRMAR)
     m.estado, m.confirmada_por, m.confirmada_en = E.PROGRAMADA, request.user, timezone.now()
     m.save()
     registrar(m, request.user, 'Confirmó la fecha' + (' y autorizó el presupuesto' if m.plan.requiere_autorizacion else ''))
@@ -285,7 +286,7 @@ def confirmar(request, pk):
 @require_POST
 def ajustar(request, pk):
     """Reprogramar la fecha o cambiar responsable/proveedor."""
-    m = get_object_or_404(Mantencion, pk=pk)
+    m = get_object_or_404(mantenciones_de(request.user), pk=pk)
     if not (request.user.has_perm(PERMISO_CONFIRMAR) or request.user.has_perm('mantenciones.change_mantencion')):
         raise PermissionDenied
     if m.estado not in (E.POR_CONFIRMAR, E.PROGRAMADA):
@@ -306,7 +307,7 @@ def ajustar(request, pk):
 @login_required
 @require_POST
 def iniciar(request, pk):
-    m = get_object_or_404(Mantencion, pk=pk)
+    m = get_object_or_404(mantenciones_de(request.user), pk=pk)
     if not puede_actualizar(request.user, m):
         raise PermissionDenied
     if m.estado != E.PROGRAMADA:
@@ -323,7 +324,7 @@ def iniciar(request, pk):
 @login_required
 @require_POST
 def registrar_ejecucion(request, pk):
-    m = get_object_or_404(Mantencion, pk=pk)
+    m = get_object_or_404(mantenciones_de(request.user), pk=pk)
     if not puede_actualizar(request.user, m):
         raise PermissionDenied
     if m.estado not in (E.PROGRAMADA, E.EN_EJECUCION):
@@ -359,7 +360,7 @@ def completar(m, usuario, accion):
 def validar(request, pk):
     if not request.user.has_perm(PERMISO_CONFIRMAR):
         raise PermissionDenied
-    m = get_object_or_404(Mantencion, pk=pk, estado=E.EN_REVISION)
+    m = get_object_or_404(mantenciones_de(request.user), pk=pk, estado=E.EN_REVISION)
     if request.POST.get('decision') == 'devolver':
         m.estado = E.EN_EJECUCION
         m.save()
@@ -374,7 +375,7 @@ def validar(request, pk):
 @login_required
 @require_POST
 def cancelar(request, pk):
-    m = get_object_or_404(Mantencion, pk=pk)
+    m = get_object_or_404(mantenciones_de(request.user), pk=pk)
     if not (request.user.has_perm(PERMISO_CONFIRMAR) or request.user.has_perm('mantenciones.change_mantencion')):
         raise PermissionDenied
     if m.estado not in Mantencion.ESTADOS_PENDIENTES:
@@ -396,7 +397,7 @@ def cancelar(request, pk):
 @login_required
 @require_POST
 def subir_archivos(request, pk):
-    m = get_object_or_404(Mantencion, pk=pk)
+    m = get_object_or_404(mantenciones_de(request.user), pk=pk)
     if not puede_actualizar(request.user, m):
         raise PermissionDenied
     form = ArchivosForm(request.POST, request.FILES)
@@ -416,7 +417,8 @@ def subir_archivos(request, pk):
 @login_required
 def archivo(request, pk, archivo_id):
     """Entrega fotos y certificados privados solo a usuarios con sesión."""
-    a = get_object_or_404(ArchivoMantencion, pk=archivo_id, mantencion_id=pk)
+    a = get_object_or_404(ArchivoMantencion, pk=archivo_id, mantencion_id=pk,
+                          mantencion__in=mantenciones_de(request.user))
     try:
         contenido = a.archivo.open('rb')
     except FileNotFoundError:

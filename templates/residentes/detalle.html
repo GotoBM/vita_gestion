@@ -18,9 +18,11 @@ Residentes / {{ residente.nombre_completo }}
         </p>
     </div>
 
+    {% if perms.residentes.change_residente %}
     <a class="button-secondary" href="{% url 'residentes:editar' residente.pk %}">
         <i class="bi bi-pencil"></i> Editar datos
     </a>
+    {% endif %}
 </section>
 
 {% if messages %}
@@ -66,10 +68,12 @@ Residentes / {{ residente.nombre_completo }}
                 <h2>Unidades asociadas</h2>
             </div>
 
+            {% if perms.residentes.add_relacionunidad %}
             <a class="button-primary"
                href="{% url 'residentes:agregar_relacion' residente.pk %}">
                 <i class="bi bi-plus-lg"></i> Asociar unidad
             </a>
+            {% endif %}
         </div>
 
         {% for rel in relaciones %}

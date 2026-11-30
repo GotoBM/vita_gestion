@@ -70,6 +70,7 @@
 
             </a>
 
+            {% if perms.comunidades.view_comunidad %}
             <a
                 class="nav-link {% if admin_section == 'comunidades' %}active{% endif %}"
                 href="{% url 'comunidades:lista' %}">
@@ -78,7 +79,9 @@
                 <span>Comunidades</span>
 
             </a>
+            {% endif %}
 
+            {% if perms.residentes.view_residente %}
             <a
                 class="nav-link {% if admin_section == 'residentes' %}active{% endif %}"
                 href="{% url 'residentes:lista' %}">
@@ -87,6 +90,7 @@
                 <span>Residentes</span>
 
             </a>
+            {% endif %}
 
             <a
                 class="nav-link {% if admin_section == 'operaciones' %}active{% endif %}"
@@ -115,6 +119,7 @@
 
             </a>
 
+            {% if perms.proveedores.view_proveedor %}
             <a
                 class="nav-link {% if admin_section == 'proveedores' %}active{% endif %}"
                 href="{% url 'proveedores:lista' %}">
@@ -123,11 +128,13 @@
                 <span>Proveedores</span>
 
             </a>
+            {% endif %}
 
             <span class="nav-group-label nav-group-spaced">
                 ADMINISTRACIÓN
             </span>
 
+            {% if user.is_superuser or perms.accesos.gestionar_usuarios %}
             <a
                 class="nav-link {% if admin_section == 'finanzas' %}active{% endif %}"
                 href="{% url 'servicios:admin_module' 'finanzas' %}">
@@ -136,6 +143,7 @@
                 <span>Finanzas</span>
 
             </a>
+            {% endif %}
 
             <a
                 class="nav-link {% if admin_section == 'documentos' %}active{% endif %}"
@@ -166,7 +174,7 @@
 
             <a
                 class="nav-link {% if admin_section == 'configuracion' %}active{% endif %}"
-                href="{% url 'servicios:admin_module' 'configuracion' %}">
+                href="{% if perms.accesos.gestionar_usuarios %}{% url 'accesos:usuarios' %}{% else %}{% url 'accesos:roles' %}{% endif %}">
 
                 <i class="bi bi-gear"></i>
                 <span>Configuración</span>

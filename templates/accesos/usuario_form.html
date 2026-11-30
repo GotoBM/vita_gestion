@@ -1,0 +1,112 @@
+{% extends 'admin_vita/base_admin.html' %}
+{% block title %}{{ titulo }}{% endblock %}
+{% block breadcrumb %}Configuración / <a href="{% url 'accesos:usuarios' %}">Usuarios</a> / {{ titulo }}{% endblock %}
+{% block content %}
+<section class="page-heading">
+  <div>
+    <p class="eyebrow">{% if usuario_obj %}USUARIO · {{ usuario_obj.username }}{% else %}CONFIGURACIÓN{% endif %}</p>
+    <h1>{{ titulo }}</h1>
+    <p class="page-subtitle">{% if usuario_obj %}Último acceso: {{ usuario_obj.last_login|date:'d-m-Y H:i'|default:'nunca' }}{% else %}Crea la cuenta y define su rol y comunidades.{% endif %}</p>
+  </div>
+  <div class="inc-heading-actions">
+    {% if usuario_obj %}<span class="community-state {% if usuario_obj.is_active %}is-active{% else %}is-inactive{% endif %}">{% if usuario_obj.is_active %}Activo{% else %}Inactivo{% endif %}</span>{% endif %}
+    <a class="button-secondary" href="{% url 'accesos:usuarios' %}">Volver</a>
+  </div>
+</section>
+
+{% for message in messages %}<div class="vita-message{% if message.tags == 'error' %} is-error{% endif %}">{{ message }}</div>{% endfor %}
+{% if usuario_obj.is_superuser %}<div class="mt-aviso"><i class="bi bi-shield-lock"></i><div><strong>Superusuario.</strong> Tiene acceso total sin importar su rol. Este estado solo se cambia desde la consola de Django.</div></div>{% endif %}
+{% if es_uno_mismo %}<div class="mt-aviso"><i class="bi bi-info-circle"></i><div>Es tu propia cuenta: puedes editar tus datos, pero no tu rol ni tus comunidades. Pídeselo a otro administrador.</div></div>{% endif %}
+
+<div class="resident-detail-grid ac-grid">
+  <form method="post" class="community-form" novalidate>
+    {% csrf_token %}
+    {% if form.non_field_errors %}<div class="form-errors">{{ form.non_field_errors }}</div>{% endif %}
+    <section class="form-section">
+      <div class="form-section-heading"><h2>Datos de la persona</h2></div>
+      <div class="form-grid">
+        {% for field in form %}{% if field.name == 'username' or field.name == 'first_name' or field.name == 'last_name' or field.name == 'email' or field.name == 'cargo' %}
+        <div class="form-field">
+          <label for="{{ field.id_for_label }}">{{ field.label }}{% if field.field.required %} <span>*</span>{% endif %}</label>
+          {{ field }}{{ field.errors }}
+        </div>
+        {% endif %}{% endfor %}
+      </div>
+    </section>
+
+    <section class="form-section">
+      <div class="form-section-heading"><h2>Rol</h2><p>Define qué puede hacer. Detalle en <a class="op-link" href="{% url 'accesos:roles' %}" target="_blank">Roles y permisos</a>.</p></div>
+      <div class="ac-roles{% if form.rol.field.disabled %} is-disabled{% endif %}">
+        {% for opcion in form.rol %}
+        <label class="ac-rol">
+          {{ opcion.tag }}
+          <span><strong>{{ opcion.choice_label }}</strong>{% for clave, datos in roles.items %}{% if clave == opcion.data.value %}<small>{{ datos.descripcion }}</small>{% endif %}{% endfor %}</span>
+        </label>
+        {% endfor %}
+      </div>
+      {{ form.rol.errors }}
+    </section>
+
+    <section class="form-section" id="seccion-comunidades">
+      <div class="form-section-heading"><h2>Comunidades asignadas</h2><p>{{ form.comunidades.help_text }}</p></div>
+      <div class="pv-checks{% if form.comunidades.field.disabled %} is-disabled{% endif %}">{{ form.comunidades }}</div>
+      {{ form.comunidades.errors }}
+    </section>
+
+    {% if form.clave %}
+    <section class="form-section">
+      <div class="form-section-heading"><h2>Contraseña inicial</h2><p>Mínimo 8 caracteres, no demasiado común ni parecida al nombre.</p></div>
+      <div class="form-grid">
+        <div class="form-field"><label for="id_clave">{{ form.clave.label }} <span>*</span></label><input type="password" name="clave" id="id_clave" autocomplete="new-password" required>{{ form.clave.errors }}</div>
+        <div class="form-field"><label for="id_clave2">{{ form.clave2.label }} <span>*</span></label><input type="password" name="clave2" id="id_clave2" autocomplete="new-password" required>{{ form.clave2.errors }}</div>
+      </div>
+    </section>
+    {% endif %}
+
+    <div class="form-actions"><button class="button-primary" type="submit"><i class="bi bi-check2"></i> Guardar</button></div>
+  </form>
+
+  {% if usuario_obj %}
+  <div>
+    {% if not es_uno_mismo %}
+    <section class="detail-panel">
+      <div class="panel-heading"><h2>{% if usuario_obj.is_active %}Desactivar cuenta{% else %}Activar cuenta{% endif %}</h2></div>
+      <p class="op-muted">{% if usuario_obj.is_active %}La persona no podrá iniciar sesión. Su historial se conserva.{% else %}La persona podrá volver a iniciar sesión.{% endif %}</p>
+      <form method="post" action="{% url 'accesos:cambiar_activo' usuario_obj.pk %}">{% csrf_token %}<button class="button-secondary" type="submit">{% if usuario_obj.is_active %}Desactivar{% else %}Activar{% endif %}</button></form>
+    </section>
+    {% endif %}
+
+    <section class="detail-panel">
+      <div class="panel-heading"><h2>Restablecer contraseña</h2></div>
+      <form method="post" action="{% url 'accesos:restablecer_clave' usuario_obj.pk %}" class="op-estado-form" autocomplete="off">
+        {% csrf_token %}
+        <div class="form-field"><label for="id_nueva">Nueva contraseña</label><input type="password" name="clave" id="id_nueva" autocomplete="new-password" required></div>
+        <div class="form-field"><label for="id_nueva2">Repetir contraseña</label><input type="password" name="clave2" id="id_nueva2" autocomplete="new-password" required></div>
+        <div class="form-actions"><button class="button-secondary" type="submit"><i class="bi bi-key"></i> Restablecer</button></div>
+      </form>
+    </section>
+
+    <section class="detail-panel">
+      <div class="panel-heading"><h2>Auditoría</h2></div>
+      <ol class="op-timeline">
+        {% for a in auditoria %}<li><strong>{{ a.accion }}</strong><small>{% if a.actor %}{{ a.actor.get_full_name|default:a.actor.username }}{% else %}Sistema{% endif %} · {{ a.creado|date:'d-m-Y H:i' }}</small></li>
+        {% empty %}<li><small>Sin registros.</small></li>{% endfor %}
+      </ol>
+    </section>
+  </div>
+  {% endif %}
+</div>
+
+<script>
+  (function () {
+    const globales = [{% for clave, datos in roles.items %}{% if datos.global %}'{{ clave }}',{% endif %}{% endfor %}];
+    const seccion = document.getElementById('seccion-comunidades');
+    function actualizar() {
+      const elegido = document.querySelector('input[name="rol"]:checked');
+      seccion.hidden = !!elegido && globales.includes(elegido.value);
+    }
+    document.querySelectorAll('input[name="rol"]').forEach(function (r) { r.addEventListener('change', actualizar); });
+    actualizar();
+  })();
+</script>
+{% endblock %}

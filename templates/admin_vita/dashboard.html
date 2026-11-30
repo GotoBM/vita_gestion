@@ -19,10 +19,12 @@
         </p>
     </div>
 
+    {% if perms.comunidades.add_comunidad %}
     <a class="button-primary" href="{% url 'comunidades:crear' %}">
         <i class="bi bi-plus-lg"></i>
         Nueva comunidad
     </a>
+    {% endif %}
 </section>
 
 <section class="stats-grid dashboard-stats" aria-label="Indicadores principales">
@@ -145,33 +147,41 @@
 
     <div class="quick-grid">
 
+        {% if perms.incidencias.add_incidencia %}
         <a href="{% url 'incidencias:crear' %}" class="quick-card">
             <span class="quick-icon terracotta"><i class="bi bi-exclamation-diamond"></i></span>
             <strong>Reportar incidencia</strong>
             <small>Registrar un problema con fotos</small>
             <i class="bi bi-arrow-up-right quick-arrow"></i>
         </a>
+        {% endif %}
 
+        {% if perms.mantenciones.add_planmantencion %}
         <a href="{% url 'mantenciones:plan_crear' %}" class="quick-card">
             <span class="quick-icon olive"><i class="bi bi-calendar-plus"></i></span>
             <strong>Programar mantención</strong>
             <small>Única o periódica</small>
             <i class="bi bi-arrow-up-right quick-arrow"></i>
         </a>
+        {% endif %}
 
+        {% if perms.operaciones.add_tarea %}
         <a href="{% url 'operaciones:crear' %}" class="quick-card">
             <span class="quick-icon sage"><i class="bi bi-list-check"></i></span>
             <strong>Crear tarea</strong>
             <small>Asignar trabajo al equipo o a un proveedor</small>
             <i class="bi bi-arrow-up-right quick-arrow"></i>
         </a>
+        {% endif %}
 
+        {% if perms.residentes.add_residente %}
         <a href="{% url 'residentes:crear' %}" class="quick-card">
             <span class="quick-icon neutral"><i class="bi bi-person-plus"></i></span>
             <strong>Agregar residente</strong>
             <small>Registrar una persona</small>
             <i class="bi bi-arrow-up-right quick-arrow"></i>
         </a>
+        {% endif %}
 
     </div>
 

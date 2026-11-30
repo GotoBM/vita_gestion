@@ -44,6 +44,7 @@ INSTALLED_APPS = [
     'incidencias',
     'mantenciones',
     'proveedores',
+    'accesos',  # al final: sincroniza los roles cuando ya existen todos los permisos
 ]
 
 MIDDLEWARE = [
