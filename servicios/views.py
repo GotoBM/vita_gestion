@@ -1,4 +1,5 @@
 import unicodedata
+from datetime import timedelta
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
@@ -15,6 +16,7 @@ from .forms import CategoriaForm, ServicioForm
 from .models import Categoria, Servicio
 from comunidades.models import Comunidad
 from incidencias.models import HistorialIncidencia, Incidencia
+from mantenciones.models import HistorialMantencion, Mantencion
 from operaciones.models import HistorialTarea, Tarea
 
 
@@ -300,7 +302,13 @@ def dashboard_vita(request):
     incidencias_abiertas = Incidencia.objects.filter(estado__in=Incidencia.ESTADOS_ABIERTOS)
     urgentes = incidencias_abiertas.filter(prioridad='urgente').count()
 
-    # Actividad reciente: últimos movimientos de tareas e incidencias, mezclados por fecha.
+    proximas_mant = Mantencion.objects.filter(
+        estado__in=[Mantencion.Estado.POR_CONFIRMAR, Mantencion.Estado.PROGRAMADA],
+        fecha_programada__gte=hoy, fecha_programada__lte=hoy + timedelta(days=30),
+    ).select_related('plan__comunidad')
+    por_confirmar = sum(1 for m in proximas_mant if m.estado == Mantencion.Estado.POR_CONFIRMAR)
+
+    # Actividad reciente: últimos movimientos de tareas, incidencias y mantenciones, mezclados por fecha.
     actividad = [
         {
             'title': f'{h.tarea.codigo} · {h.accion}', 'creado': h.creado,
@@ -315,10 +323,36 @@ def dashboard_vita(request):
             'url': reverse('incidencias:detalle', args=[h.incidencia_id]),
         }
         for h in HistorialIncidencia.objects.select_related('incidencia__comunidad')[:6]
+    ] + [
+        {
+            'title': f'{h.mantencion.codigo} · {h.accion}', 'creado': h.creado,
+            'community': h.mantencion.plan.comunidad.nombre, 'icon': 'bi-calendar2-check', 'tone': 'olive',
+            'url': reverse('mantenciones:detalle', args=[h.mantencion_id]),
+        }
+        for h in HistorialMantencion.objects.select_related('mantencion__plan__comunidad')[:6]
     ]
     actividad.sort(key=lambda a: a['creado'], reverse=True)
     for a in actividad:
         a['community'] = f"{a['community']} · {timezone.localtime(a['creado']):%d-%m-%Y %H:%M}"
+
+    # Agenda: tareas por vencer y mantenciones de los próximos días, por fecha.
+    agenda = [
+        {
+            'fecha': t.fecha_limite, 'title': f'{t.codigo} · {t.titulo}',
+            'community': f'{t.comunidad.nombre} · vence {t.fecha_limite:%d-%m-%Y}',
+            'url': reverse('operaciones:detalle', args=[t.pk]),
+        }
+        for t in tareas_abiertas.filter(fecha_limite__gte=hoy).order_by('fecha_limite')[:6]
+    ] + [
+        {
+            'fecha': m.fecha_programada, 'title': f'{m.codigo} · {m.plan.nombre}',
+            'community': f'{m.plan.comunidad.nombre} · {m.fecha_programada:%d-%m-%Y}'
+                         + (' · por confirmar' if m.estado == Mantencion.Estado.POR_CONFIRMAR else ''),
+            'url': reverse('mantenciones:detalle', args=[m.pk]),
+        }
+        for m in proximas_mant.order_by('fecha_programada')[:6]
+    ]
+    agenda.sort(key=lambda a: a['fecha'])
 
     context = {
         'admin_section': 'inicio',
@@ -359,17 +393,17 @@ def dashboard_vita(request):
                 'tone': 'terracotta',
                 'detail': f'{urgentes} urgente{"s" if urgentes != 1 else ""}',
             },
+            {
+                'label': 'Mantenciones próximas',
+                'value': len(proximas_mant),
+                'icon': 'bi-calendar2-check',
+                'tone': 'olive',
+                'detail': f'Próximos 30 días · {por_confirmar} por confirmar',
+            },
         ],
 
         'activities': actividad[:6],
-        'upcoming': [
-            {
-                'title': f'{t.codigo} · {t.titulo}',
-                'community': f'{t.comunidad.nombre} · vence {t.fecha_limite:%d-%m-%Y}',
-                'url': reverse('operaciones:detalle', args=[t.pk]),
-            }
-            for t in tareas_abiertas.filter(fecha_limite__gte=hoy).order_by('fecha_limite')[:6]
-        ],
+        'upcoming': agenda[:6],
     }
 
     return render(

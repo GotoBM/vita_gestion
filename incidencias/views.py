@@ -119,13 +119,15 @@ def detalle(request, pk):
     incidencia = get_object_or_404(
         Incidencia.objects.select_related('comunidad', 'unidad', 'residente', 'responsable', 'registrada_por'), pk=pk)
     fotos = list(incidencia.fotos.select_related('subida_por'))
+    tareas = list(incidencia.tareas.select_related('responsable'))
+    mantenciones = list(incidencia.mantenciones.select_related('plan'))
     return render(request, 'incidencias/detalle.html', {
         'incidencia': incidencia,
         'fotos_por_tipo': [
             (nombre, [f for f in fotos if f.tipo == valor]) for valor, nombre in FotoIncidencia.Tipo.choices
         ],
         'total_fotos': len(fotos),
-        'tareas': incidencia.tareas.select_related('responsable'),
+        'tareas': tareas, 'mantenciones': mantenciones, 'total_vinculos': len(tareas) + len(mantenciones),
         'comentarios': incidencia.comentarios.select_related('autor'),
         'historial': incidencia.historial.select_related('usuario')[:30],
         'comentario_form': ComentarioForm(),

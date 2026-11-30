@@ -11,6 +11,7 @@ from django.views.decorators.http import require_POST
 
 from comunidades.models import Comunidad
 from incidencias.models import HistorialIncidencia, Incidencia
+from mantenciones.models import HistorialMantencion, Mantencion
 from .forms import CambioEstadoForm, ComentarioForm, TareaForm
 from .models import HistorialTarea, Tarea
 
@@ -133,14 +134,36 @@ def crear(request):
             ),
         })
 
+    # O desde una mantención.
+    mantencion = None
+    mantencion_id = entero_o_none(request.GET.get('mantencion') or request.POST.get('mantencion'))
+    if mantencion_id and not incidencia:
+        mantencion = get_object_or_404(Mantencion.objects.select_related('plan'), pk=mantencion_id)
+        plan = mantencion.plan
+        inicial.update({
+            'titulo': f'{plan.nombre} ({mantencion.fecha_programada:%d-%m-%Y})',
+            'comunidad': plan.comunidad_id,
+            'categoria': Tarea.Categoria.MANTENCION,
+            'responsable': mantencion.responsable_id,
+            'tipo_responsable': 'interno' if mantencion.responsable_id or not mantencion.proveedor else 'externo',
+            'proveedor_externo': mantencion.proveedor,
+            'fecha_limite': mantencion.fecha_programada.strftime('%Y-%m-%d'),
+            'descripcion': f'Generada desde {mantencion.codigo} · {plan.instalacion}.\n\n{plan.descripcion}'.strip(),
+        })
+
+    origen = incidencia or mantencion
     form = TareaForm(request.POST or None, initial=inicial)
     if form.is_valid():
         with transaction.atomic():
             tarea = form.save(commit=False)
             tarea.creada_por = request.user
             tarea.incidencia = incidencia
+            tarea.mantencion = mantencion
             tarea.save()
-            registrar(tarea, request.user, 'Creó la tarea' + (f' desde {incidencia.codigo}' if incidencia else ''))
+            registrar(tarea, request.user, 'Creó la tarea' + (f' desde {origen.codigo}' if origen else ''))
+            if mantencion:
+                HistorialMantencion.objects.create(
+                    mantencion=mantencion, usuario=request.user, accion=f'Generó la tarea {tarea.codigo}')
             if incidencia:
                 if incidencia.estado in (Incidencia.Estado.REPORTADA, Incidencia.Estado.EN_EVALUACION):
                     incidencia.estado = Incidencia.Estado.ASIGNADA
@@ -150,14 +173,15 @@ def crear(request):
         messages.success(request, f'Tarea {tarea.codigo} creada.')
         return redirect('operaciones:detalle', pk=tarea.pk)
     return render(request, 'operaciones/form.html', {
-        'form': form, 'titulo': 'Nueva tarea', 'incidencia': incidencia, 'admin_section': 'operaciones',
+        'form': form, 'titulo': 'Nueva tarea', 'incidencia': incidencia, 'mantencion': mantencion,
+        'admin_section': 'operaciones',
     })
 
 
 @login_required
 def detalle(request, pk):
     tarea = get_object_or_404(
-        Tarea.objects.select_related('comunidad', 'responsable', 'creada_por', 'incidencia'), pk=pk)
+        Tarea.objects.select_related('comunidad', 'responsable', 'creada_por', 'incidencia', 'mantencion__plan'), pk=pk)
     return render(request, 'operaciones/detalle.html', {
         'tarea': tarea,
         'comentarios': tarea.comentarios.select_related('autor'),

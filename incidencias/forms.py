@@ -21,20 +21,29 @@ FIRMAS_IMAGEN = {
 }
 
 
-def validar_foto(archivo):
+FIRMAS_IMAGEN_Y_PDF = {**FIRMAS_IMAGEN, '.pdf': (b'%PDF-',)}
+
+
+def validar_archivo(archivo, firmas=FIRMAS_IMAGEN):
     nombre = archivo.name.lower()
     extension = '.' + nombre.rsplit('.', 1)[-1] if '.' in nombre else ''
-    if extension not in FIRMAS_IMAGEN:
-        raise ValidationError(f'"{archivo.name}": solo se aceptan imágenes JPG, PNG o WEBP.')
+    if extension not in firmas:
+        permitidos = 'imágenes JPG, PNG o WEBP' + (' y documentos PDF' if '.pdf' in firmas else '')
+        raise ValidationError(f'"{archivo.name}": solo se aceptan {permitidos}.')
     if archivo.size > MAX_BYTES_FOTO:
         raise ValidationError(f'"{archivo.name}" supera el máximo de 5 MB.')
     inicio = archivo.read(12)
     archivo.seek(0)
-    es_valida = any(inicio.startswith(firma) for firma in FIRMAS_IMAGEN[extension])
+    es_valida = any(inicio.startswith(firma) for firma in firmas[extension])
     if extension == '.webp':
         es_valida = es_valida and inicio[8:12] == b'WEBP'
     if not es_valida:
-        raise ValidationError(f'"{archivo.name}" no es una imagen válida.')
+        tipo = 'un PDF válido' if extension == '.pdf' else 'una imagen válida'
+        raise ValidationError(f'"{archivo.name}" no es {tipo}.')
+
+
+def validar_foto(archivo):
+    validar_archivo(archivo, FIRMAS_IMAGEN)
 
 
 class EntradaMultiplesArchivos(forms.ClearableFileInput):
@@ -42,10 +51,15 @@ class EntradaMultiplesArchivos(forms.ClearableFileInput):
 
 
 class CampoMultiplesFotos(forms.FileField):
-    """Campo que acepta varias imágenes a la vez (patrón recomendado por Django 4.2)."""
+    """Campo que acepta varios archivos a la vez (patrón recomendado por Django 4.2).
 
-    def __init__(self, *args, **kwargs):
-        kwargs.setdefault('widget', EntradaMultiplesArchivos(attrs={'accept': 'image/jpeg,image/png,image/webp'}))
+    Por defecto solo imágenes; con `permitir_pdf=True` acepta también certificados en PDF.
+    """
+
+    def __init__(self, *args, permitir_pdf=False, **kwargs):
+        self.firmas = FIRMAS_IMAGEN_Y_PDF if permitir_pdf else FIRMAS_IMAGEN
+        acepta = 'image/jpeg,image/png,image/webp' + (',application/pdf' if permitir_pdf else '')
+        kwargs.setdefault('widget', EntradaMultiplesArchivos(attrs={'accept': acepta}))
         kwargs.setdefault('required', False)
         super().__init__(*args, **kwargs)
 
@@ -53,13 +67,13 @@ class CampoMultiplesFotos(forms.FileField):
         archivos = data if isinstance(data, (list, tuple)) else ([data] if data else [])
         archivos = [super(CampoMultiplesFotos, self).clean(a, initial) for a in archivos]
         if self.required and not archivos:
-            raise ValidationError('Adjunta al menos una fotografía.')
+            raise ValidationError('Adjunta al menos un archivo.')
         if len(archivos) > MAX_FOTOS_POR_CARGA:
-            raise ValidationError(f'Puedes subir hasta {MAX_FOTOS_POR_CARGA} fotografías por vez.')
+            raise ValidationError(f'Puedes subir hasta {MAX_FOTOS_POR_CARGA} archivos por vez.')
         errores = []
         for archivo in archivos:
             try:
-                validar_foto(archivo)
+                validar_archivo(archivo, self.firmas)
             except ValidationError as error:
                 errores.extend(error.messages)
         if errores:

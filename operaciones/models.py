@@ -4,6 +4,7 @@ from django.utils import timezone
 
 from comunidades.models import Comunidad
 from incidencias.models import Incidencia
+from mantenciones.models import Mantencion
 
 
 class Tarea(models.Model):
@@ -67,6 +68,10 @@ class Tarea(models.Model):
 
     incidencia = models.ForeignKey(
         Incidencia, verbose_name='Incidencia de origen', on_delete=models.SET_NULL, null=True, blank=True,
+        related_name='tareas',
+    )
+    mantencion = models.ForeignKey(
+        Mantencion, verbose_name='Mantención de origen', on_delete=models.SET_NULL, null=True, blank=True,
         related_name='tareas',
     )
 

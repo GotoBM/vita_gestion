@@ -1,0 +1,78 @@
+{% extends 'admin_vita/base_admin.html' %}
+{% block title %}{{ titulo }}{% endblock %}
+{% block breadcrumb %}<a href="{% url 'mantenciones:lista' %}">Mantenciones</a> / {{ titulo }}{% endblock %}
+{% block content %}
+{% if plan %}{% url 'mantenciones:plan' plan.pk as url_cancelar %}{% elif incidencia %}{% url 'incidencias:detalle' incidencia.pk as url_cancelar %}{% else %}{% url 'mantenciones:lista' as url_cancelar %}{% endif %}
+<section class="page-heading">
+  <div>
+    <p class="eyebrow">MANTENCIONES</p>
+    <h1>{{ titulo }}</h1>
+    <p class="page-subtitle">Define qué se mantiene, dónde, cada cuánto y quién se encarga.</p>
+  </div>
+  <a class="button-secondary" href="{{ url_cancelar }}">Cancelar</a>
+</section>
+
+<form method="post" class="community-form" novalidate>
+  {% csrf_token %}
+  {% if incidencia %}<input type="hidden" name="incidencia" value="{{ incidencia.pk }}">
+  <div class="vita-message"><i class="bi bi-link-45deg"></i> La primera fecha quedará vinculada a la incidencia <a class="op-link" href="{% url 'incidencias:detalle' incidencia.pk %}">{{ incidencia.codigo }} · {{ incidencia.titulo }}</a>.</div>{% endif %}
+  {% if form.non_field_errors %}<div class="form-errors">{{ form.non_field_errors }}</div>{% endif %}
+
+  <section class="form-section">
+    <div class="form-section-heading"><h2>Qué y dónde</h2><p>La instalación o equipo que se mantiene.</p></div>
+    <div class="form-grid">
+      {% for field in form %}{% if field.name == 'nombre' or field.name == 'comunidad' or field.name == 'instalacion' or field.name == 'categoria' or field.name == 'tipo' or field.name == 'descripcion' %}
+      <div class="form-field{% if field.name == 'nombre' or field.name == 'descripcion' %} field-wide{% endif %}">
+        <label for="{{ field.id_for_label }}">{{ field.label }}{% if field.field.required %} <span>*</span>{% endif %}</label>
+        {{ field }}{% if field.help_text %}<small>{{ field.help_text }}</small>{% endif %}{{ field.errors }}
+      </div>
+      {% endif %}{% endfor %}
+    </div>
+  </section>
+
+  <section class="form-section">
+    <div class="form-section-heading"><h2>Cuándo</h2><p>Las fechas siguientes se proponen solas y quedan "Por confirmar" hasta que un administrador las revise.</p></div>
+    <div class="form-grid">
+      {% for field in form %}{% if field.name == 'frecuencia' or field.name == 'intervalo_meses' or field.name == 'fecha_inicio' or field.name == 'dias_aviso' %}
+      <div class="form-field"{% if field.name == 'intervalo_meses' %} data-frecuencia="personalizada"{% endif %}>
+        <label for="{{ field.id_for_label }}">{{ field.label }}{% if field.field.required %} <span>*</span>{% endif %}</label>
+        {{ field }}{% if field.help_text %}<small>{{ field.help_text }}</small>{% endif %}{{ field.errors }}
+      </div>
+      {% endif %}{% endfor %}
+    </div>
+  </section>
+
+  <section class="form-section">
+    <div class="form-section-heading"><h2>Quién y cuánto</h2><p>Responsable, proveedor y presupuesto. Nada se compromete con el proveedor sin confirmación.</p></div>
+    <div class="form-grid">
+      {% for field in form %}{% if field.name == 'responsable' or field.name == 'proveedor' or field.name == 'presupuesto' %}
+      <div class="form-field">
+        <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+        {{ field }}{{ field.errors }}
+      </div>
+      {% endif %}{% endfor %}
+      {% for field in form %}{% if field.name == 'requiere_autorizacion' or field.name == 'activo' %}
+      <div class="form-field field-wide">
+        <label class="op-check">{{ field }} {{ field.label }}</label>
+        <small>{{ field.help_text }}</small>
+      </div>
+      {% endif %}{% endfor %}
+    </div>
+  </section>
+
+  <div class="form-actions">
+    <a class="button-secondary" href="{{ url_cancelar }}">Cancelar</a>
+    <button class="button-primary" type="submit"><i class="bi bi-check2"></i> Guardar</button>
+  </div>
+</form>
+
+<script>
+  (function () {
+    const frecuencia = document.getElementById('id_frecuencia');
+    const intervalo = document.querySelector('[data-frecuencia="personalizada"]');
+    function actualizar() { intervalo.hidden = frecuencia.value !== 'personalizada'; }
+    frecuencia.addEventListener('change', actualizar);
+    actualizar();
+  })();
+</script>
+{% endblock %}

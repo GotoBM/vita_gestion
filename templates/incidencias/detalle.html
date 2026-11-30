@@ -12,6 +12,9 @@
     {% if perms.operaciones.add_tarea and incidencia.abierta %}
     <a class="button-secondary" href="{% url 'operaciones:crear' %}?incidencia={{ incidencia.pk }}"><i class="bi bi-list-check"></i> Generar tarea</a>
     {% endif %}
+    {% if perms.mantenciones.add_planmantencion and incidencia.abierta %}
+    <a class="button-secondary" href="{% url 'mantenciones:plan_crear' %}?incidencia={{ incidencia.pk }}"><i class="bi bi-calendar-plus"></i> Programar mantención</a>
+    {% endif %}
     {% if perms.incidencias.change_incidencia %}
     <a class="button-secondary" href="{% url 'incidencias:editar' incidencia.pk %}"><i class="bi bi-pencil"></i> Editar</a>
     {% endif %}
@@ -61,14 +64,20 @@
     {% endif %}
 
     <section class="detail-panel">
-      <div class="panel-heading"><h2>Tareas vinculadas</h2><span class="result-count">{{ tareas|length }}</span></div>
+      <div class="panel-heading"><h2>Tareas y mantenciones</h2><span class="result-count">{{ total_vinculos }}</span></div>
       {% for t in tareas %}
       <a class="inc-tarea" href="{% url 'operaciones:detalle' t.pk %}">
         <span><strong>{{ t.codigo }} · {{ t.titulo }}</strong><small>{{ t.responsable_nombre }}{% if t.fecha_limite %} · vence {{ t.fecha_limite|date:'d-m-Y' }}{% endif %}</small></span>
         <span class="op-estado estado-{{ t.estado }}">{{ t.get_estado_display }}</span>
       </a>
       {% empty %}
-      <p class="op-muted">Esta incidencia aún no genera tareas.{% if perms.operaciones.add_tarea and incidencia.abierta %} Usa "Generar tarea" para asignar el trabajo.{% endif %}</p>
+      {% if not mantenciones %}<p class="op-muted">Esta incidencia aún no genera tareas.{% if perms.operaciones.add_tarea and incidencia.abierta %} Usa "Generar tarea" para asignar el trabajo.{% endif %}</p>{% endif %}
+      {% endfor %}
+      {% for mt in mantenciones %}
+      <a class="inc-tarea" href="{% url 'mantenciones:detalle' mt.pk %}">
+        <span><strong>{{ mt.codigo }} · {{ mt.plan.nombre }}</strong><small>Mantención · {{ mt.fecha_programada|date:'d-m-Y' }}</small></span>
+        <span class="op-estado mt-estado-{{ mt.estado_visible.0 }}">{{ mt.estado_visible.1 }}</span>
+      </a>
       {% endfor %}
     </section>
   </div>

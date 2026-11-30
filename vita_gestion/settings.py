@@ -42,6 +42,7 @@ INSTALLED_APPS = [
     'residentes',
     'operaciones',
     'incidencias',
+    'mantenciones',
 ]
 
 MIDDLEWARE = [

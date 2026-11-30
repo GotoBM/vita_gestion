@@ -128,6 +128,29 @@ Rutas: `/gestion/incidencias/`, `/gestion/incidencias/nueva/` y ficha `/gestion/
 
 Pendiente: portal para que los residentes reporten y vean sus propias incidencias, categorías configurables y vínculo con Mantenciones y Proveedores.
 
+## Módulo Mantenciones (incorporado)
+
+Se organiza en **planes** (qué se mantiene, dónde y cada cuánto) y **mantenciones** (cada fecha concreta).
+
+- Vistas **Lista** y **Calendario** mensual, con filtros por comunidad, categoría y estado.
+- Categorías: ascensores, seguridad, electricidad, agua/climatización, espacios comunes y otra. Tipo preventiva o programada.
+- Frecuencias: única, mensual, trimestral, semestral, anual o cada *N* meses (fin de mes respetado: 31-01 + 1 mes = 28-02).
+- Estados: por confirmar, programada, en ejecución, en revisión, completada y cancelada. *Próxima* y *Vencida* se calculan según la fecha y los días de aviso del plan.
+- **Generación con revisión administrativa:** las fechas futuras (hasta 90 días) se proponen solas en estado *Por confirmar*; nada se ejecuta ni se compromete con el proveedor hasta que alguien con el permiso `mantenciones.confirmar_mantencion` las confirma (y autoriza el presupuesto si el plan lo exige). Al completar una mantención se propone la siguiente.
+- Registro de la intervención: fecha, técnico, costo y observaciones; fotos y **certificados PDF** privados (misma validación y almacenamiento que Incidencias). Quien no puede confirmar deja la ejecución *En revisión* para que un administrador la valide.
+- Vínculos: se puede **programar una mantención desde una incidencia** y **generar tareas** de Operaciones desde una mantención.
+- El dashboard muestra mantenciones próximas (30 días) y las suma a la actividad y la agenda.
+
+Para proponer fechas automáticamente cada día (además del botón "Proponer próximas fechas"), programa este comando con el Programador de tareas de Windows o cron:
+
+```powershell
+.venv\Scripts\python.exe manage.py generar_mantenciones
+```
+
+Rutas: `/gestion/mantenciones/` (`?vista=calendario`), `/gestion/mantenciones/planes/nuevo/` y ficha `/gestion/mantenciones/<id>/`.
+
+Pendiente: vínculo con el módulo Proveedores y categorías configurables.
+
 ## Inicio de sesión
 
 Todo el sitio usa el login propio en `/login/`. El admin de Django (`/admin/`) sigue disponible para usuarios *staff*.

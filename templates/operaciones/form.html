@@ -2,7 +2,7 @@
 {% block title %}{{ titulo }}{% endblock %}
 {% block breadcrumb %}<a href="{% url 'operaciones:lista' %}">Operaciones</a> / {{ titulo }}{% endblock %}
 {% block content %}
-{% if tarea %}{% url 'operaciones:detalle' tarea.pk as url_cancelar %}{% elif incidencia %}{% url 'incidencias:detalle' incidencia.pk as url_cancelar %}{% else %}{% url 'operaciones:lista' as url_cancelar %}{% endif %}
+{% if tarea %}{% url 'operaciones:detalle' tarea.pk as url_cancelar %}{% elif incidencia %}{% url 'incidencias:detalle' incidencia.pk as url_cancelar %}{% elif mantencion %}{% url 'mantenciones:detalle' mantencion.pk as url_cancelar %}{% else %}{% url 'operaciones:lista' as url_cancelar %}{% endif %}
 <section class="page-heading">
   <div>
     <p class="eyebrow">OPERACIONES</p>
@@ -16,6 +16,8 @@
   {% csrf_token %}
   {% if incidencia %}<input type="hidden" name="incidencia" value="{{ incidencia.pk }}">
   <div class="vita-message"><i class="bi bi-link-45deg"></i> Esta tarea quedará vinculada a la incidencia <a class="op-link" href="{% url 'incidencias:detalle' incidencia.pk %}">{{ incidencia.codigo }} · {{ incidencia.titulo }}</a>.</div>{% endif %}
+  {% if mantencion %}<input type="hidden" name="mantencion" value="{{ mantencion.pk }}">
+  <div class="vita-message"><i class="bi bi-link-45deg"></i> Esta tarea quedará vinculada a la mantención <a class="op-link" href="{% url 'mantenciones:detalle' mantencion.pk %}">{{ mantencion.codigo }} · {{ mantencion.plan.nombre }}</a>.</div>{% endif %}
   {% if form.non_field_errors %}<div class="form-errors">{{ form.non_field_errors }}</div>{% endif %}
 
   <section class="form-section">

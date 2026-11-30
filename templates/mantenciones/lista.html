@@ -1,0 +1,148 @@
+{% extends 'admin_vita/base_admin.html' %}
+{% load humanize_vita %}
+{% block title %}Mantenciones{% endblock %}
+{% block breadcrumb %}Mantenciones{% endblock %}
+{% block content %}
+<section class="page-heading">
+  <div>
+    <p class="eyebrow">PREVENTIVAS Y PROGRAMADAS</p>
+    <h1>Mantenciones</h1>
+    <p class="page-subtitle">Planifica las mantenciones de cada comunidad. Las fechas futuras se proponen solas y un administrador las confirma.</p>
+  </div>
+  <div class="inc-heading-actions">
+    {% if puede_confirmar %}
+    <form method="post" action="{% url 'mantenciones:generar' %}">{% csrf_token %}<button class="button-secondary" type="submit"><i class="bi bi-arrow-repeat"></i> Proponer próximas fechas</button></form>
+    {% endif %}
+    {% if perms.mantenciones.add_planmantencion %}
+    <a class="button-primary" href="{% url 'mantenciones:plan_crear' %}{% if comunidad_id %}?comunidad={{ comunidad_id }}{% endif %}"><i class="bi bi-plus-lg"></i> Programar mantención</a>
+    {% endif %}
+  </div>
+</section>
+
+{% for message in messages %}<div class="vita-message{% if message.tags == 'error' %} is-error{% endif %}">{{ message }}</div>{% endfor %}
+
+<section class="stats-grid" aria-label="Indicadores de mantenciones">
+  <a class="stat-card op-stat" href="?estado=por_confirmar{% if comunidad_id %}&comunidad={{ comunidad_id }}{% endif %}">
+    <div class="stat-top"><span class="stat-label">Por confirmar</span><span class="stat-icon neutral"><i class="bi bi-hourglass-split"></i></span></div>
+    <strong class="stat-value">{{ indicadores.por_confirmar }}</strong><p class="stat-detail">Fechas propuestas sin revisar</p>
+  </a>
+  <a class="stat-card op-stat" href="?estado=proxima{% if comunidad_id %}&comunidad={{ comunidad_id }}{% endif %}">
+    <div class="stat-top"><span class="stat-label">Próximas</span><span class="stat-icon sage"><i class="bi bi-calendar-event"></i></span></div>
+    <strong class="stat-value">{{ indicadores.proximas }}</strong><p class="stat-detail">Dentro del plazo de aviso</p>
+  </a>
+  <a class="stat-card op-stat" href="?estado=vencida{% if comunidad_id %}&comunidad={{ comunidad_id }}{% endif %}">
+    <div class="stat-top"><span class="stat-label">Vencidas</span><span class="stat-icon terracotta"><i class="bi bi-exclamation-triangle"></i></span></div>
+    <strong class="stat-value">{{ indicadores.vencidas }}</strong><p class="stat-detail">Fecha pasada sin iniciar</p>
+  </a>
+  <a class="stat-card op-stat" href="?estado=completada{% if comunidad_id %}&comunidad={{ comunidad_id }}{% endif %}">
+    <div class="stat-top"><span class="stat-label">Completadas este mes</span><span class="stat-icon olive"><i class="bi bi-check2-circle"></i></span></div>
+    <strong class="stat-value">{{ indicadores.completadas_mes }}</strong><p class="stat-detail">Costo: {{ indicadores.costo_mes|pesos|default:'$0' }}</p>
+  </a>
+</section>
+
+{% if vista == 'lista' and por_confirmar and puede_confirmar and not estado %}
+<section class="detail-panel mt-revision" aria-label="Fechas por confirmar">
+  <div class="panel-heading"><div><h2>Por confirmar</h2><p class="op-muted">Fechas propuestas automáticamente. Confírmalas para programarlas o descártalas. Nada se ejecuta ni se compromete con el proveedor sin tu confirmación.</p></div></div>
+  {% for m in por_confirmar %}
+  <div class="mt-revision-row">
+    <a href="{% url 'mantenciones:detalle' m.pk %}"><strong>{{ m.plan.nombre }}</strong><small>{{ m.plan.comunidad.nombre }} · {{ m.fecha_programada|date:'l d-m-Y' }}{% if m.plan.presupuesto %} · presupuesto {{ m.plan.presupuesto|pesos }}{% endif %}</small></a>
+    <div class="mt-revision-actions">
+      <form method="post" action="{% url 'mantenciones:confirmar' m.pk %}">{% csrf_token %}<input type="hidden" name="volver" value="{{ request.get_full_path }}"><button class="button-primary" type="submit"><i class="bi bi-check2"></i> Confirmar</button></form>
+      <form method="post" action="{% url 'mantenciones:cancelar' m.pk %}">{% csrf_token %}<input type="hidden" name="volver" value="{{ request.get_full_path }}"><input type="hidden" name="motivo" value="Descartada en la revisión administrativa"><button class="button-secondary" type="submit">Descartar</button></form>
+    </div>
+  </div>
+  {% endfor %}
+</section>
+{% endif %}
+
+<div class="community-toolbar">
+  <form method="get" class="community-filters">
+    <input type="hidden" name="vista" value="{{ vista }}">
+    <select name="comunidad" aria-label="Comunidad">
+      <option value="">Todas las comunidades</option>
+      {% for c in comunidades %}<option value="{{ c.pk }}" {% if comunidad_id == c.pk %}selected{% endif %}>{{ c.nombre }}</option>{% endfor %}
+    </select>
+    <select name="categoria" aria-label="Categoría">
+      <option value="">Todas las categorías</option>
+      {% for valor, nombre in categorias %}<option value="{{ valor }}" {% if categoria == valor %}selected{% endif %}>{{ nombre }}</option>{% endfor %}
+    </select>
+    {% if vista == 'lista' %}
+    <select name="estado" aria-label="Estado">
+      <option value="">Pendientes y recientes</option>
+      {% for valor, nombre in estados %}<option value="{{ valor }}" {% if estado == valor %}selected{% endif %}>{{ nombre }}</option>{% endfor %}
+    </select>
+    {% endif %}
+    <button class="button-secondary" type="submit"><i class="bi bi-funnel"></i> Filtrar</button>
+    {% if comunidad_id or categoria or estado %}<a class="text-link" href="?vista={{ vista }}">Limpiar</a>{% endif %}
+  </form>
+  <div class="op-view-switch" role="group" aria-label="Tipo de vista">
+    <a href="?{{ filtros_sin_vista }}&vista=lista" class="{% if vista == 'lista' %}is-current{% endif %}"><i class="bi bi-list-ul"></i> Lista</a>
+    <a href="?{{ filtros_sin_vista }}&vista=calendario" class="{% if vista == 'calendario' %}is-current{% endif %}"><i class="bi bi-calendar3"></i> Calendario</a>
+  </div>
+</div>
+
+{% if vista == 'calendario' %}
+<section class="mt-calendar" aria-label="Calendario de mantenciones">
+  <header class="mt-calendar-head">
+    <a class="button-secondary" href="?{{ filtros_sin_vista }}&vista=calendario&mes={{ mes_anterior }}" aria-label="Mes anterior"><i class="bi bi-chevron-left"></i></a>
+    <h2>{{ titulo_mes }}</h2>
+    <a class="button-secondary" href="?{{ filtros_sin_vista }}&vista=calendario&mes={{ mes_siguiente }}" aria-label="Mes siguiente"><i class="bi bi-chevron-right"></i></a>
+    <a class="text-link" href="?{{ filtros_sin_vista }}&vista=calendario&mes={{ mes_actual }}">Hoy</a>
+  </header>
+  <div class="mt-grid">
+    {% for d in dias_semana %}<div class="mt-dow">{{ d }}</div>{% endfor %}
+    {% for semana in semanas %}{% for dia in semana %}
+    <div class="mt-day{% if not dia.del_mes %} is-other{% endif %}{% if dia.hoy %} is-today{% endif %}">
+      <span class="mt-day-num">{{ dia.fecha.day }}</span>
+      {% for m in dia.eventos %}
+      <a class="mt-event mt-estado-{{ m.estado_visible.0 }}" href="{% url 'mantenciones:detalle' m.pk %}" title="{{ m.plan.nombre }} · {{ m.plan.comunidad.nombre }} · {{ m.estado_visible.1 }}">{{ m.plan.nombre }}</a>
+      {% endfor %}
+    </div>
+    {% endfor %}{% endfor %}
+  </div>
+  <p class="mt-legend">
+    <span class="mt-event mt-estado-por_confirmar">Por confirmar</span>
+    <span class="mt-event mt-estado-programada">Programada</span>
+    <span class="mt-event mt-estado-proxima">Próxima</span>
+    <span class="mt-event mt-estado-vencida">Vencida</span>
+    <span class="mt-event mt-estado-en_ejecucion">En ejecución</span>
+    <span class="mt-event mt-estado-completada">Completada</span>
+  </p>
+</section>
+{% else %}
+<p class="result-count op-count">{{ total }} mantenci{{ total|pluralize:"ón,ones" }}</p>
+{% if mantenciones %}
+<div class="table-wrap op-table-wrap">
+  <table class="vita-table">
+    <thead><tr><th>Fecha</th><th>Mantención</th><th>Comunidad</th><th>Frecuencia</th><th>Responsable</th><th>Estado</th></tr></thead>
+    <tbody>
+      {% for m in mantenciones %}
+      <tr>
+        <td><strong>{{ m.fecha_programada|date:'d-m-Y' }}</strong><br><small>{{ m.codigo }}</small></td>
+        <td><a class="op-link" href="{% url 'mantenciones:detalle' m.pk %}"><strong>{{ m.plan.nombre }}</strong></a><br><small>{{ m.plan.get_categoria_display }} · {{ m.plan.instalacion }}</small></td>
+        <td>{{ m.plan.comunidad.nombre }}</td>
+        <td>{{ m.plan.frecuencia_texto }}</td>
+        <td>{{ m.responsable_nombre }}</td>
+        <td><span class="op-estado mt-estado-{{ m.estado_visible.0 }}">{{ m.estado_visible.1 }}</span></td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% if page_obj.has_other_pages %}
+<nav class="community-pagination" aria-label="Paginación de mantenciones">
+  {% if page_obj.has_previous %}<a href="?{{ filtros_qs }}&page={{ page_obj.previous_page_number }}"><i class="bi bi-chevron-left"></i> Anterior</a>{% else %}<span class="disabled"><i class="bi bi-chevron-left"></i> Anterior</span>{% endif %}
+  <span class="pagination-info">Página {{ page_obj.number }} de {{ page_obj.paginator.num_pages }}</span>
+  {% if page_obj.has_next %}<a href="?{{ filtros_qs }}&page={{ page_obj.next_page_number }}">Siguiente <i class="bi bi-chevron-right"></i></a>{% else %}<span class="disabled">Siguiente <i class="bi bi-chevron-right"></i></span>{% endif %}
+</nav>
+{% endif %}
+{% else %}
+<div class="community-empty">
+  <i class="bi bi-calendar2-check"></i>
+  <h2>No hay mantenciones para mostrar</h2>
+  <p>{% if comunidad_id or categoria or estado %}Prueba con otros filtros.{% else %}Programa la primera mantención: ascensores, bombas, portones, extintores…{% endif %}</p>
+  {% if perms.mantenciones.add_planmantencion %}<a class="button-primary" href="{% url 'mantenciones:plan_crear' %}">Programar mantención</a>{% endif %}
+</div>
+{% endif %}
+{% endif %}
+{% endblock %}

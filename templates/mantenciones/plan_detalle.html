@@ -1,0 +1,51 @@
+{% extends 'admin_vita/base_admin.html' %}
+{% load humanize_vita %}
+{% block title %}{{ plan.nombre }}{% endblock %}
+{% block breadcrumb %}<a href="{% url 'mantenciones:lista' %}">Mantenciones</a> / Plan{% endblock %}
+{% block content %}
+<section class="page-heading">
+  <div>
+    <p class="eyebrow">PLAN DE MANTENCIÓN · {{ plan.get_categoria_display|upper }}</p>
+    <h1>{{ plan.nombre }}</h1>
+    <p class="page-subtitle"><a class="op-link" href="{% url 'comunidades:detalle' plan.comunidad.pk %}">{{ plan.comunidad.nombre }}</a> · {{ plan.instalacion }}</p>
+  </div>
+  <div class="inc-heading-actions">
+    {% if puede_confirmar and plan.activo and plan.meses %}
+    <form method="post" action="{% url 'mantenciones:plan_generar' plan.pk %}">{% csrf_token %}<button class="button-secondary" type="submit"><i class="bi bi-arrow-repeat"></i> Proponer próximas fechas</button></form>
+    {% endif %}
+    {% if perms.mantenciones.change_planmantencion %}
+    <a class="button-secondary" href="{% url 'mantenciones:plan_editar' plan.pk %}"><i class="bi bi-pencil"></i> Editar plan</a>
+    {% endif %}
+  </div>
+</section>
+
+{% for message in messages %}<div class="vita-message{% if message.tags == 'error' %} is-error{% endif %}">{{ message }}</div>{% endfor %}
+
+<div class="resident-detail-grid">
+  <section class="detail-panel">
+    <div class="panel-heading"><h2>Plan</h2><span class="community-state {% if plan.activo %}is-active{% else %}is-inactive{% endif %}">{% if plan.activo %}Activo{% else %}Inactivo{% endif %}</span></div>
+    <dl class="detail-list">
+      <div><dt>Tipo</dt><dd>{{ plan.get_tipo_display }}</dd></div>
+      <div><dt>Frecuencia</dt><dd>{{ plan.frecuencia_texto }} · desde {{ plan.fecha_inicio|date:'d-m-Y' }}</dd></div>
+      <div><dt>Aviso</dt><dd>{{ plan.dias_aviso }} día{{ plan.dias_aviso|pluralize }} antes</dd></div>
+      <div><dt>Responsable</dt><dd>{% if plan.responsable %}{{ plan.responsable.get_full_name|default:plan.responsable.username }}{% else %}Sin asignar{% endif %}</dd></div>
+      <div><dt>Proveedor o técnico habitual</dt><dd>{{ plan.proveedor|default:'—' }}</dd></div>
+      <div><dt>Presupuesto estimado</dt><dd>{{ plan.presupuesto|pesos|default:'—' }}{% if plan.requiere_autorizacion %} <small class="op-muted">(requiere autorización)</small>{% endif %}</dd></div>
+      <div><dt>Costo acumulado</dt><dd>{{ costo_total|pesos|default:'$0' }}</dd></div>
+      <div><dt>Descripción</dt><dd>{{ plan.descripcion|default:'Sin descripción'|linebreaksbr }}</dd></div>
+    </dl>
+  </section>
+
+  <section class="detail-panel">
+    <div class="panel-heading"><h2>Fechas e historial de intervenciones</h2><span class="result-count">{{ mantenciones|length }}</span></div>
+    {% for m in mantenciones %}
+    <a class="inc-tarea" href="{% url 'mantenciones:detalle' m.pk %}">
+      <span><strong>{{ m.fecha_programada|date:'d-m-Y' }} · {{ m.codigo }}</strong><small>{% if m.fecha_ejecucion %}Ejecutada el {{ m.fecha_ejecucion|date:'d-m-Y' }}{% if m.tecnico %} por {{ m.tecnico }}{% endif %}{% if m.costo %} · {{ m.costo|pesos }}{% endif %}{% else %}{{ m.responsable_nombre }}{% endif %}</small></span>
+      <span class="op-estado mt-estado-{{ m.estado_visible.0 }}">{{ m.estado_visible.1 }}</span>
+    </a>
+    {% empty %}
+    <p class="op-muted">Este plan aún no tiene fechas.</p>
+    {% endfor %}
+  </section>
+</div>
+{% endblock %}

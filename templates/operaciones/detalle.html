@@ -28,6 +28,7 @@
         <div><dt>Fecha de inicio</dt><dd>{{ tarea.fecha_inicio|date:'d-m-Y'|default:'Sin definir' }}</dd></div>
         <div><dt>Fecha límite</dt><dd>{{ tarea.fecha_limite|date:'d-m-Y'|default:'Sin definir' }}</dd></div>
         {% if tarea.incidencia %}<div><dt>Incidencia de origen</dt><dd><a class="op-link" href="{% url 'incidencias:detalle' tarea.incidencia.pk %}">{{ tarea.incidencia.codigo }} · {{ tarea.incidencia.titulo }}</a></dd></div>{% endif %}
+        {% if tarea.mantencion %}<div><dt>Mantención de origen</dt><dd><a class="op-link" href="{% url 'mantenciones:detalle' tarea.mantencion.pk %}">{{ tarea.mantencion.codigo }} · {{ tarea.mantencion.plan.nombre }}</a></dd></div>{% endif %}
         <div><dt>Cierre</dt><dd>{% if tarea.requiere_revision %}Requiere validación del administrador{% else %}Cierre directo{% endif %}</dd></div>
         {% if tarea.completada_en %}<div><dt>Completada el</dt><dd>{{ tarea.completada_en|date:'d-m-Y H:i' }}</dd></div>{% endif %}
         {% if tarea.estado == 'cancelada' %}<div><dt>Motivo de cancelación</dt><dd>{{ tarea.motivo_cancelacion|linebreaksbr }}</dd></div>{% endif %}

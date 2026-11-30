@@ -1,0 +1,188 @@
+{% extends 'admin_vita/base_admin.html' %}
+{% load humanize_vita %}
+{% block title %}{{ m.codigo }} · {{ plan.nombre }}{% endblock %}
+{% block breadcrumb %}<a href="{% url 'mantenciones:lista' %}">Mantenciones</a> / {{ m.codigo }}{% endblock %}
+{% block content %}
+<section class="page-heading">
+  <div>
+    <p class="eyebrow">{{ m.codigo }} · {{ plan.get_categoria_display|upper }} · {{ plan.get_tipo_display|upper }}</p>
+    <h1>{{ plan.nombre }}</h1>
+    <p class="page-subtitle"><a class="op-link" href="{% url 'comunidades:detalle' plan.comunidad.pk %}">{{ plan.comunidad.nombre }}</a> · {{ plan.instalacion }} · <a class="op-link" href="{% url 'mantenciones:plan' plan.pk %}">Ver plan ({{ plan.frecuencia_texto|lower }})</a></p>
+  </div>
+  <div class="inc-heading-actions">
+    {% if perms.operaciones.add_tarea and m.estado != 'completada' and m.estado != 'cancelada' %}
+    <a class="button-secondary" href="{% url 'operaciones:crear' %}?mantencion={{ m.pk }}"><i class="bi bi-list-check"></i> Generar tarea</a>
+    {% endif %}
+  </div>
+</section>
+
+{% for message in messages %}<div class="vita-message{% if message.tags == 'error' %} is-error{% endif %}">{{ message }}</div>{% endfor %}
+
+{% if m.estado == 'por_confirmar' %}
+<div class="mt-aviso">
+  <i class="bi bi-hourglass-split"></i>
+  <div><strong>Fecha pendiente de confirmación.</strong> {% if plan.requiere_autorizacion %}Este plan requiere autorizar el presupuesto ({{ plan.presupuesto|pesos|default:'sin monto definido' }}). {% endif %}No se puede ejecutar ni comprometer al proveedor hasta que un administrador la confirme.</div>
+  {% if puede_confirmar %}
+  <div class="mt-revision-actions">
+    <form method="post" action="{% url 'mantenciones:confirmar' m.pk %}">{% csrf_token %}<button class="button-primary" type="submit"><i class="bi bi-check2"></i> Confirmar{% if plan.requiere_autorizacion %} y autorizar{% endif %}</button></form>
+  </div>
+  {% endif %}
+</div>
+{% elif m.estado == 'en_revision' %}
+<div class="mt-aviso">
+  <i class="bi bi-clipboard-check"></i>
+  <div><strong>Ejecución registrada, en revisión.</strong> Un administrador debe validar el trabajo para completarla.</div>
+  {% if puede_confirmar %}
+  <div class="mt-revision-actions">
+    <form method="post" action="{% url 'mantenciones:validar' m.pk %}">{% csrf_token %}<button class="button-primary" type="submit"><i class="bi bi-check2-all"></i> Validar y completar</button></form>
+    <form method="post" action="{% url 'mantenciones:validar' m.pk %}">{% csrf_token %}<input type="hidden" name="decision" value="devolver"><button class="button-secondary" type="submit">Devolver</button></form>
+  </div>
+  {% endif %}
+</div>
+{% endif %}
+
+<div class="resident-detail-grid">
+  <div>
+    <section class="detail-panel">
+      <div class="panel-heading"><h2>Detalle</h2><span class="op-estado mt-estado-{{ m.estado_visible.0 }}">{{ m.estado_visible.1 }}</span></div>
+      <dl class="detail-list">
+        <div><dt>Fecha programada</dt><dd>{{ m.fecha_programada|date:'l d \d\e F \d\e Y'|capfirst }}</dd></div>
+        <div><dt>Responsable interno</dt><dd>{% if m.responsable %}{{ m.responsable.get_full_name|default:m.responsable.username }}{% else %}Sin asignar{% endif %}</dd></div>
+        <div><dt>Proveedor o técnico</dt><dd>{{ m.proveedor|default:'—' }}</dd></div>
+        <div><dt>Presupuesto estimado</dt><dd>{{ plan.presupuesto|pesos|default:'—' }}</dd></div>
+        {% if m.confirmada_por %}<div><dt>Confirmada por</dt><dd>{{ m.confirmada_por.get_full_name|default:m.confirmada_por.username }} · {{ m.confirmada_en|date:'d-m-Y H:i' }}</dd></div>{% endif %}
+        {% if m.incidencia %}<div><dt>Incidencia relacionada</dt><dd><a class="op-link" href="{% url 'incidencias:detalle' m.incidencia.pk %}">{{ m.incidencia.codigo }} · {{ m.incidencia.titulo }}</a></dd></div>{% endif %}
+        {% if m.estado == 'cancelada' %}<div><dt>Motivo de cancelación</dt><dd>{{ m.motivo_cancelacion|linebreaksbr }}</dd></div>{% endif %}
+        <div><dt>Trabajo a realizar</dt><dd>{{ plan.descripcion|default:'Sin descripción'|linebreaksbr }}</dd></div>
+      </dl>
+    </section>
+
+    {% if m.fecha_ejecucion %}
+    <section class="detail-panel">
+      <div class="panel-heading"><h2>Intervención</h2></div>
+      <dl class="detail-list">
+        <div><dt>Ejecutada el</dt><dd>{{ m.fecha_ejecucion|date:'d-m-Y' }}</dd></div>
+        <div><dt>Técnico</dt><dd>{{ m.tecnico|default:'—' }}</dd></div>
+        <div><dt>Costo final</dt><dd>{{ m.costo|pesos|default:'—' }}</dd></div>
+        <div><dt>Observaciones</dt><dd>{{ m.observaciones|linebreaksbr }}</dd></div>
+      </dl>
+    </section>
+    {% endif %}
+
+    {% if puede_actualizar %}
+    {% if m.estado == 'programada' %}
+    <section class="detail-panel">
+      <div class="panel-heading"><h2>Ejecutar</h2></div>
+      <p class="op-muted">Cuando el técnico comience el trabajo, márcala en ejecución.</p>
+      <form method="post" action="{% url 'mantenciones:iniciar' m.pk %}">{% csrf_token %}<button class="button-primary" type="submit"><i class="bi bi-play-fill"></i> Iniciar ejecución</button></form>
+    </section>
+    {% endif %}
+    {% if m.estado == 'programada' or m.estado == 'en_ejecucion' %}
+    <section class="detail-panel" id="ejecucion">
+      <div class="panel-heading"><h2>Registrar ejecución</h2></div>
+      <form method="post" action="{% url 'mantenciones:registrar_ejecucion' m.pk %}" class="op-estado-form">
+        {% csrf_token %}
+        <div class="form-grid">
+          {% for field in ejecucion_form %}
+          <div class="form-field{% if field.name == 'observaciones' %} field-wide{% endif %}">
+            <label for="{{ field.id_for_label }}">{{ field.label }}{% if field.field.required %} <span>*</span>{% endif %}</label>
+            {{ field }}
+          </div>
+          {% endfor %}
+        </div>
+        {% if not puede_confirmar %}<small class="op-muted">Quedará "En revisión" hasta que un administrador valide el trabajo.</small>{% endif %}
+        <div class="form-actions"><button class="button-primary" type="submit"><i class="bi bi-check2"></i> Registrar{% if puede_confirmar %} y completar{% endif %}</button></div>
+      </form>
+    </section>
+    {% endif %}
+    {% endif %}
+
+    {% if m.estado == 'por_confirmar' or m.estado == 'programada' %}{% if perms.mantenciones.change_mantencion or puede_confirmar %}
+    <section class="detail-panel">
+      <div class="panel-heading"><h2>Reprogramar o reasignar</h2></div>
+      <form method="post" action="{% url 'mantenciones:ajustar' m.pk %}" class="op-estado-form">
+        {% csrf_token %}
+        <div class="form-grid">
+          {% for field in ajuste_form %}
+          <div class="form-field"><label for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}</div>
+          {% endfor %}
+        </div>
+        <div class="form-actions"><button class="button-secondary" type="submit">Guardar cambios</button></div>
+      </form>
+    </section>
+    {% endif %}{% endif %}
+
+    {% if m.estado != 'completada' and m.estado != 'cancelada' %}{% if perms.mantenciones.change_mantencion or puede_confirmar %}
+    <section class="detail-panel">
+      <div class="panel-heading"><h2>{% if m.estado == 'por_confirmar' %}Descartar fecha{% else %}Cancelar mantención{% endif %}</h2></div>
+      <form method="post" action="{% url 'mantenciones:cancelar' m.pk %}" class="op-estado-form">
+        {% csrf_token %}
+        <div class="form-field"><label for="id_motivo">Motivo <span>*</span></label><textarea name="motivo" id="id_motivo" rows="2" required></textarea></div>
+        <div class="form-actions"><button class="button-secondary" type="submit">{% if m.estado == 'por_confirmar' %}Descartar{% else %}Cancelar mantención{% endif %}</button></div>
+      </form>
+    </section>
+    {% endif %}{% endif %}
+  </div>
+
+  <div>
+    <section class="detail-panel" id="archivos">
+      <div class="panel-heading"><h2>Fotos y certificados</h2><span class="result-count">{{ total_archivos }}</span></div>
+      {% if fotos %}
+      <div class="inc-gallery">
+        {% for a in fotos %}
+        <figure>
+          <a href="{% url 'mantenciones:archivo' m.pk a.pk %}" target="_blank" rel="noopener"><img src="{% url 'mantenciones:archivo' m.pk a.pk %}" alt="Fotografía de {{ m.codigo }}{% if a.descripcion %}: {{ a.descripcion }}{% endif %}" loading="lazy"></a>
+          <figcaption>{% if a.descripcion %}{{ a.descripcion }}<br>{% endif %}<small>{{ a.creado|date:'d-m-Y H:i' }}</small></figcaption>
+        </figure>
+        {% endfor %}
+      </div>
+      {% endif %}
+      {% for a in documentos %}
+      <a class="mt-doc" href="{% url 'mantenciones:archivo' m.pk a.pk %}" target="_blank" rel="noopener">
+        <i class="bi bi-file-earmark-pdf"></i>
+        <span><strong>{{ a.get_tipo_display }}{% if a.descripcion %} · {{ a.descripcion }}{% endif %}</strong><small>{{ a.creado|date:'d-m-Y H:i' }}{% if a.subido_por %} · {{ a.subido_por.get_full_name|default:a.subido_por.username }}{% endif %}</small></span>
+      </a>
+      {% endfor %}
+      {% if not fotos and not documentos %}<p class="op-muted">Sin archivos todavía.</p>{% endif %}
+
+      {% if puede_actualizar and m.estado != 'cancelada' %}
+      <form method="post" enctype="multipart/form-data" action="{% url 'mantenciones:subir_archivos' m.pk %}" class="inc-upload">
+        {% csrf_token %}
+        <div class="form-grid">
+          <div class="form-field"><label for="id_tipo">Tipo</label>{{ archivos_form.tipo }}</div>
+          <div class="form-field"><label for="id_descripcion">Descripción (opcional)</label>{{ archivos_form.descripcion }}</div>
+          <div class="form-field field-wide">
+            <label for="id_archivos">Archivos</label>{{ archivos_form.archivos }}
+            <small>Fotos JPG, PNG o WEBP y certificados PDF; hasta 6 archivos de 5 MB.</small>
+          </div>
+        </div>
+        <div class="form-actions"><button class="button-secondary" type="submit"><i class="bi bi-upload"></i> Adjuntar</button></div>
+      </form>
+      {% endif %}
+    </section>
+
+    <section class="detail-panel">
+      <div class="panel-heading"><h2>Tareas vinculadas</h2><span class="result-count">{{ tareas|length }}</span></div>
+      {% for t in tareas %}
+      <a class="inc-tarea" href="{% url 'operaciones:detalle' t.pk %}">
+        <span><strong>{{ t.codigo }} · {{ t.titulo }}</strong><small>{{ t.responsable_nombre }}</small></span>
+        <span class="op-estado estado-{{ t.estado }}">{{ t.get_estado_display }}</span>
+      </a>
+      {% empty %}
+      <p class="op-muted">Sin tareas vinculadas.</p>
+      {% endfor %}
+    </section>
+
+    <section class="detail-panel">
+      <div class="panel-heading"><h2>Historial</h2></div>
+      <ol class="op-timeline">
+        {% for h in historial %}
+        <li><strong>{{ h.accion }}</strong><small>{% if h.usuario %}{{ h.usuario.get_full_name|default:h.usuario.username }}{% else %}Sistema{% endif %} · {{ h.creado|date:'d-m-Y H:i' }}</small></li>
+        {% empty %}
+        <li><small>Sin movimientos registrados.</small></li>
+        {% endfor %}
+      </ol>
+    </section>
+  </div>
+</div>
+{% endblock %}
