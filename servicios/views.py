@@ -25,25 +25,26 @@ def normalizar(texto):
     return sin_tildes.casefold()
 
 
-def buscar(queryset, texto, textos_de):
-    """Filtra el queryset por los textos que devuelve textos_de(objeto)."""
+def buscar(queryset, texto, campos):
+    """Filtra el queryset buscando `texto` en los `campos` indicados.
+
+    SQLite no compara sin tildes, así que la comparación se hace en Python,
+    pero solo se leen el id y los campos de texto (una consulta liviana,
+    sin construir objetos completos ni consultas adicionales).
+    """
     consulta = normalizar(texto.strip())
     if not consulta:
         return queryset
     ids = [
-        objeto.pk
-        for objeto in queryset
-        if any(consulta in normalizar(t) for t in textos_de(objeto))
+        pk
+        for pk, *textos in queryset.values_list('pk', *campos)
+        if any(consulta in normalizar(t) for t in textos)
     ]
     return queryset.filter(pk__in=ids)
 
 
-def textos_servicio(servicio):
-    return [servicio.nombre, servicio.descripcion, servicio.categoria.nombre]
-
-
-def textos_categoria(categoria):
-    return [categoria.nombre, categoria.descripcion]
+CAMPOS_SERVICIO = ('nombre', 'descripcion', 'categoria__nombre')
+CAMPOS_CATEGORIA = ('nombre', 'descripcion')
 
 
 def entero_o_none(valor):
@@ -82,7 +83,7 @@ class CatalogoView(TemplateView):
         ).select_related('categoria')
         if categoria_sel:
             servicios = servicios.filter(categoria_id=categoria_sel)
-        servicios = list(buscar(servicios, q, textos_servicio))
+        servicios = list(buscar(servicios, q, CAMPOS_SERVICIO))
 
         categorias = list(Categoria.objects.filter(activa=True))
         grupos = []
@@ -160,7 +161,7 @@ class ServicioListaView(PanelMixin, ListView):
 
     def get_queryset(self):
         queryset = Servicio.objects.select_related('categoria')
-        return buscar(queryset, self.request.GET.get('q', ''), textos_servicio)
+        return buscar(queryset, self.request.GET.get('q', ''), CAMPOS_SERVICIO)
 
     def get_context_data(self, **kwargs):
         contexto = super().get_context_data(**kwargs)
@@ -208,7 +209,7 @@ class CategoriaListaView(PanelMixin, ListView):
 
     def get_queryset(self):
         queryset = Categoria.objects.annotate(num_servicios=Count('servicios'))
-        return buscar(queryset, self.request.GET.get('q', ''), textos_categoria)
+        return buscar(queryset, self.request.GET.get('q', ''), CAMPOS_CATEGORIA)
 
     def get_context_data(self, **kwargs):
         contexto = super().get_context_data(**kwargs)
