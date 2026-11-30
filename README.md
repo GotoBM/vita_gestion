@@ -1,0 +1,102 @@
+# Vita Gestión · Plataforma de administración de comunidades
+
+Aplicación web Django para construir progresivamente la plataforma de gestión definida para Vita Gestión. Se reutiliza la base del prototipo anterior (catálogo institucional y CRUD de servicios/categorías) y se incorpora una nueva interfaz administrativa que seguirá el diseño acordado: sidebar clara, verde bosque, sage, marfil, terracota, tipografía editorial y navegación modular.
+
+## Estado de desarrollo
+
+- [x] Base Django 4.2 y SQLite para desarrollo.
+- [x] Sitio institucional y catálogo de servicios existentes.
+- [x] CRUD de servicios y categorías con permisos Django.
+- [x] Primer dashboard administrativo, con indicadores de demostración.
+- [x] Navegación visual para módulos.
+- [ ] Modelos de negocio reales (comunidades, unidades, residentes, tareas, incidencias, mantenciones, etc.).
+- [ ] Roles y permisos de Vita Gestión.
+- [ ] Formularios y operaciones reales en módulos.
+- [ ] Pruebas y despliegue.
+
+**Importante:** los números, actividades y agenda del dashboard son datos ficticios de prototipo. No se conectan aún a modelos reales.
+
+## Requisitos
+
+- Python 3.11
+- Django 4.2 (ver `requirements.txt`)
+
+## Instalación en Windows
+
+```powershell
+py -3.11 -m venv .venv
+.venv\Scripts\activate
+python -m pip install -r requirements.txt
+python manage.py migrate
+python manage.py createsuperuser
+python manage.py runserver
+```
+
+Abre `http://127.0.0.1:8000/gestion/` para el panel administrativo. El inicio de sesión se realiza con una cuenta Django existente.
+
+## Rutas
+
+- `/` sitio institucional
+- `/catalogo/` catálogo público de servicios
+- `/gestion/` dashboard administrativo nuevo
+- `/gestion/<modulo>/` pantallas temporales de módulos
+- `/panel/servicios/` administración existente del catálogo
+- `/admin/` administración Django
+
+## Configuración de entorno
+
+Copia `.env.example` y configura las variables antes de despliegues. La configuración actual lee directamente variables de entorno; no requiere un paquete adicional para `.env`.
+
+## Pruebas
+
+```powershell
+python manage.py test servicios
+```
+
+## Próxima etapa
+
+Sprint 1: revisar y estabilizar la base del proyecto, autentificación y permisos; luego crear la estructura modular de comunidades, unidades y residentes. Construiremos cada módulo sobre el mismo sistema visual.
+
+## Sprint 2 – Comunidades
+
+Se incorporó la aplicación `comunidades` con modelos de Comunidad y Unidad, migración inicial, administración Django, listado con búsqueda y filtro por estado, creación/edición, ficha de comunidad y alta de unidades. El indicador de comunidades del dashboard consulta ahora la base de datos; los demás indicadores se muestran como pendientes y ya no usan cifras ficticias.
+
+### Aplicar migraciones y probar
+
+```powershell
+python manage.py migrate
+python manage.py check
+python manage.py test
+```
+
+El módulo requiere iniciar sesión. Para crear y editar comunidades o unidades, el usuario debe tener los permisos Django correspondientes; el superusuario los tiene automáticamente.
+
+### Rutas
+- `/gestion/comunidades/` – listado
+- `/gestion/comunidades/nueva/` – crear
+- `/gestion/comunidades/<id>/` – ficha y unidades
+- `/gestion/comunidades/<id>/editar/` – editar
+- `/gestion/comunidades/<id>/unidades/nueva/` – agregar unidad
+
+
+## Módulo Residentes (incorporado)
+
+El directorio permite registrar y editar personas, buscar por nombre/correo/teléfono/unidad, filtrar por comunidad y estado, y consultar una ficha con sus relaciones vigentes e históricas. Las personas se almacenan por separado de las unidades; una persona puede vincularse a varias unidades y cada unidad a varias personas. Los vínculos distinguen propietario/a, arrendatario/a y ocupante autorizado/a, con fechas de inicio y término.
+
+Rutas: `/gestion/residentes/`, `/gestion/residentes/nuevo/` y ficha `/gestion/residentes/<id>/`.
+
+## Preparar y ejecutar
+
+En la carpeta que contiene `manage.py`, ejecutar:
+
+```powershell
+python -m venv .venv
+.venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+python manage.py migrate
+python manage.py check
+python manage.py test
+python manage.py runserver
+```
+
+Usa únicamente datos ficticios durante desarrollo. El módulo aún requiere pruebas funcionales en un entorno con Django instalado antes de considerarlo listo para producción.

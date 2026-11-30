@@ -1,0 +1,24 @@
+# Entornos virtuales
+.venv/
+venv/
+
+# Python
+__pycache__/
+*.py[cod]
+
+# Base de datos local (se recrea con migrate, cargar_datos y createsuperuser)
+*.sqlite3
+
+# Variables de entorno locales
+.env
+
+# Archivos generados
+media/
+staticfiles/
+
+# Editores
+.idea/
+.vscode/
+
+# Material de otra unidad (informes y PDFs), no pertenece al proyecto
+u3/

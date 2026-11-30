@@ -1,0 +1,190 @@
+
+{% extends 'admin_vita/base_admin.html' %}
+
+{% block title %}{{ residente.nombre_completo }}{% endblock %}
+
+{% block breadcrumb %}
+Residentes / {{ residente.nombre_completo }}
+{% endblock %}
+
+{% block content %}
+
+<section class="page-heading">
+    <div>
+        <p class="eyebrow">FICHA DE RESIDENTE</p>
+        <h1>{{ residente.nombre_completo }}</h1>
+        <p class="page-subtitle">
+            Información de contacto e historial de relaciones con unidades.
+        </p>
+    </div>
+
+    <a class="button-secondary" href="{% url 'residentes:editar' residente.pk %}">
+        <i class="bi bi-pencil"></i> Editar datos
+    </a>
+</section>
+
+{% if messages %}
+    {% for message in messages %}
+        <div class="vita-message">{{ message }}</div>
+    {% endfor %}
+{% endif %}
+
+<div class="resident-detail-grid">
+
+    <section class="detail-panel">
+        <div class="panel-heading">
+            <h2>Información personal</h2>
+
+            <span class="community-state {% if residente.estado == 'activo' %}is-active{% else %}is-inactive{% endif %}">
+                {{ residente.get_estado_display }}
+            </span>
+        </div>
+
+        <dl class="detail-list">
+            <div>
+                <dt>Correo electrónico</dt>
+                <dd>{{ residente.correo|default:'No registrado' }}</dd>
+            </div>
+
+            <div>
+                <dt>Teléfono</dt>
+                <dd>{{ residente.telefono|default:'No registrado' }}</dd>
+            </div>
+
+            <div>
+                <dt>Observaciones internas</dt>
+                <dd>{{ residente.observaciones|default:'Sin observaciones'|linebreaksbr }}</dd>
+            </div>
+        </dl>
+    </section>
+
+    <section class="detail-panel">
+
+        <div class="panel-heading">
+            <div>
+                <p class="eyebrow">VÍNCULOS E HISTORIAL</p>
+                <h2>Unidades asociadas</h2>
+            </div>
+
+            <a class="button-primary"
+               href="{% url 'residentes:agregar_relacion' residente.pk %}">
+                <i class="bi bi-plus-lg"></i> Asociar unidad
+            </a>
+        </div>
+
+        {% for rel in relaciones %}
+
+            <article class="relation-row">
+
+                <div class="relation-information">
+                    <h3>
+                        {{ rel.unidad.comunidad.nombre }} ·
+                        {{ rel.unidad.identificador }}
+                    </h3>
+
+                    <p>
+                        {% if rel.unidad.torre %}
+                            Torre {{ rel.unidad.torre }} ·
+                        {% endif %}
+                        {{ rel.get_tipo_display }}
+                    </p>
+
+                    <p>
+                        Desde {{ rel.fecha_inicio|date:'d/m/Y' }}
+
+                        {% if rel.fecha_termino %}
+                            · Hasta {{ rel.fecha_termino|date:'d/m/Y' }}
+                        {% else %}
+                            · Vigente
+                        {% endif %}
+                    </p>
+
+                    {% if rel.observaciones %}
+                        <small>{{ rel.observaciones }}</small>
+                    {% endif %}
+
+                    {% if rel.vigente %}
+                        <span class="community-state is-inactive">
+                            Relación pendiente
+                        </span>
+                    {% elif rel.vigente %}
+                        <span class="community-state is-active">
+                            Relación vigente
+                        </span>
+                    {% else %}
+                        <span class="community-state is-inactive">
+                            Relación finalizada
+                        </span>
+                    {% endif %}
+
+                    <div class="relation-actions">
+
+                        <a class="button-secondary"
+                           href="{% url 'residentes:editar_relacion' residente.pk rel.pk %}">
+                            <i class="bi bi-pencil"></i> Editar
+                        </a>
+
+                        {% if rel.vigente %}
+                            <form method="post"
+                                  action="{% url 'residentes:finalizar_relacion' residente.pk rel.pk %}"
+                                  class="relation-action-form">
+
+                                {% csrf_token %}
+
+                                <label for="fecha-termino-{{ rel.pk }}">
+                                    Fecha de término
+                                </label>
+
+                                <input
+                                    type="date"
+                                    id="fecha-termino-{{ rel.pk }}"
+                                    name="fecha_termino"
+                                    value="{{ fecha_hoy|date:'Y-m-d' }}"
+                                    min="{{ rel.fecha_inicio|date:'Y-m-d' }}"
+                                    required
+                                >
+
+                                <button type="submit"
+                                        class="button-secondary"
+                                        onclick="return confirm('¿Finalizar esta relación? Se conservará en el historial.')">
+                                    Finalizar relación
+                                </button>
+                            </form>
+                        {% endif %}
+
+                        <form method="post"
+                              action="{% url 'residentes:eliminar_relacion' residente.pk rel.pk %}"
+                              class="relation-action-form"
+                              onsubmit="return confirm('¿Eliminar definitivamente esta relación? Esta acción no se puede deshacer.')">
+
+                            {% csrf_token %}
+
+                            <button type="submit" class="button-secondary">
+                                <i class="bi bi-trash"></i> Eliminar
+                            </button>
+                        </form>
+
+                    </div>
+                </div>
+
+            </article>
+
+        {% empty %}
+
+            <div class="community-empty compact">
+                <p>Esta persona todavía no tiene unidades asociadas.</p>
+            </div>
+
+        {% endfor %}
+
+    </section>
+
+</div>
+
+<p class="form-back">
+    <a class="text-link" href="{% url 'residentes:lista' %}">
+        <i class="bi bi-arrow-left"></i> Volver al directorio
+    </a>
+</p>
+
+{% endblock %}

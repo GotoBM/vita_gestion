@@ -1,0 +1,90 @@
+
+{% extends 'admin_vita/base_admin.html' %}
+
+{% block title %}{{ titulo }}{% endblock %}
+
+{% block breadcrumb %}
+    <a href="{% url 'comunidades:lista' %}">Comunidades</a> /
+    <a href="{% url 'comunidades:detalle' comunidad.pk %}">{{ comunidad.nombre }}</a> /
+    {{ titulo }}
+{% endblock %}
+
+{% block content %}
+
+<section class="page-heading">
+    <div>
+        <p class="eyebrow">{{ comunidad.nombre }}</p>
+        <h1>{{ titulo }}</h1>
+        <p class="page-subtitle">
+            {% if unidad %}
+                Modifica la información de esta unidad.
+            {% else %}
+                Registra una nueva unidad perteneciente a esta comunidad.
+            {% endif %}
+        </p>
+    </div>
+</section>
+
+{% if messages %}
+    {% for message in messages %}
+        <div class="vita-message">{{ message }}</div>
+    {% endfor %}
+{% endif %}
+
+<form method="post" class="community-form">
+    {% csrf_token %}
+
+    <section class="form-section">
+        <div class="panel-heading">
+            <div>
+                <h2>Información de la unidad</h2>
+                <p>Completa los datos de identificación y clasificación.</p>
+            </div>
+        </div>
+
+        <div class="form-grid">
+            {% for field in form %}
+                <div class="form-field">
+                    <label for="{{ field.id_for_label }}">
+                        {{ field.label }}
+                    </label>
+
+                    {{ field }}
+
+                    {% if field.help_text %}
+                        <small>{{ field.help_text }}</small>
+                    {% endif %}
+
+                    {% for error in field.errors %}
+                        <small class="field-error">{{ error }}</small>
+                    {% endfor %}
+                </div>
+            {% endfor %}
+        </div>
+
+        {% if form.non_field_errors %}
+            <div class="field-error">
+                {{ form.non_field_errors }}
+            </div>
+        {% endif %}
+    </section>
+
+    <div class="form-actions">
+        <a
+            class="button-secondary"
+            href="{% url 'comunidades:detalle' comunidad.pk %}"
+        >
+            Cancelar
+        </a>
+
+        <button class="button-primary" type="submit">
+            {% if unidad %}
+                Guardar cambios
+            {% else %}
+                Guardar unidad
+            {% endif %}
+        </button>
+    </div>
+</form>
+
+{% endblock %}

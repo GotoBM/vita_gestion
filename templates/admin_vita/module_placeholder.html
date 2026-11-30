@@ -1,0 +1,7 @@
+{% extends 'admin_vita/base_admin.html' %}
+{% block title %}{{ module_name }}{% endblock %}
+{% block breadcrumb %}{{ module_name }}{% endblock %}
+{% block content %}
+<section class="page-heading"><div><p class="eyebrow">MÓDULO DE GESTIÓN</p><h1>{{ module_name }}</h1><p class="page-subtitle">{{ module_description }}</p></div></section>
+<div class="module-empty panel"><span class="module-empty-icon"><i class="bi bi-cone-striped"></i></span><h2>Estamos construyendo este módulo</h2><p>La navegación y el diseño base ya están preparados. En la siguiente etapa conectaremos este módulo con modelos, formularios, datos y permisos reales.</p><a class="button-secondary" href="{% url 'servicios:dashboard_vita' %}"><i class="bi bi-arrow-left"></i> Volver al dashboard</a></div>
+{% endblock %}

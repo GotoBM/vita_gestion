@@ -1,0 +1,285 @@
+
+{% load static %}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+
+    <title>{% block title %}Panel de gestión{% endblock %} | Vita Gestión</title>
+
+    <link rel="stylesheet" href="{% static 'vendor/bootstrap-icons/bootstrap-icons.css' %}">
+    <link rel="stylesheet" href="{% static 'css/admin_vita.css' %}">
+</head>
+
+<body class="vita-admin">
+
+    <!-- MENÚ LATERAL -->
+    <aside class="sidebar" id="sidebar">
+
+        <div class="sidebar-brand">
+
+            <a href="{% url 'servicios:dashboard_vita' %}" class="brand-link">
+
+                <span class="brand-mark">
+                    <i class="bi bi-buildings"></i>
+                </span>
+
+                <span class="brand-text">
+                    <strong>Vita</strong>
+                    <small>GESTIÓN</small>
+                </span>
+
+            </a>
+
+            <button
+                class="sidebar-close"
+                type="button"
+                aria-label="Cerrar menú"
+                onclick="document.body.classList.remove('sidebar-open')">
+
+                <i class="bi bi-x-lg"></i>
+
+            </button>
+
+        </div>
+
+        <!-- ESPACIO DE TRABAJO -->
+        <div class="workspace">
+
+            <span class="workspace-label">ESPACIO DE TRABAJO</span>
+
+            <div class="workspace-select">
+                <i class="bi bi-grid"></i>
+                <span>Panel general</span>
+            </div>
+
+        </div>
+
+        <!-- NAVEGACIÓN -->
+        <nav class="sidebar-nav" aria-label="Navegación de gestión">
+
+            <span class="nav-group-label">GESTIÓN</span>
+
+            <a
+                class="nav-link {% if admin_section == 'inicio' %}active{% endif %}"
+                href="{% url 'servicios:dashboard_vita' %}">
+
+                <i class="bi bi-house-door"></i>
+                <span>Inicio</span>
+
+            </a>
+
+            <a
+                class="nav-link {% if admin_section == 'comunidades' %}active{% endif %}"
+                href="{% url 'comunidades:lista' %}">
+
+                <i class="bi bi-buildings"></i>
+                <span>Comunidades</span>
+
+            </a>
+
+            <a
+                class="nav-link {% if admin_section == 'residentes' %}active{% endif %}"
+                href="{% url 'residentes:lista' %}">
+
+                <i class="bi bi-people"></i>
+                <span>Residentes</span>
+
+            </a>
+
+            <a
+                class="nav-link {% if admin_section == 'operaciones' %}active{% endif %}"
+                href="{% url 'servicios:admin_module' 'operaciones' %}">
+
+                <i class="bi bi-kanban"></i>
+                <span>Operaciones</span>
+
+            </a>
+
+            <a
+                class="nav-link {% if admin_section == 'incidencias' %}active{% endif %}"
+                href="{% url 'servicios:admin_module' 'incidencias' %}">
+
+                <i class="bi bi-exclamation-circle"></i>
+                <span>Incidencias</span>
+
+            </a>
+
+            <a
+                class="nav-link {% if admin_section == 'mantenciones' %}active{% endif %}"
+                href="{% url 'servicios:admin_module' 'mantenciones' %}">
+
+                <i class="bi bi-calendar-check"></i>
+                <span>Mantenciones</span>
+
+            </a>
+
+            <a
+                class="nav-link {% if admin_section == 'proveedores' %}active{% endif %}"
+                href="{% url 'servicios:admin_module' 'proveedores' %}">
+
+                <i class="bi bi-person-gear"></i>
+                <span>Proveedores</span>
+
+            </a>
+
+            <span class="nav-group-label nav-group-spaced">
+                ADMINISTRACIÓN
+            </span>
+
+            <a
+                class="nav-link {% if admin_section == 'finanzas' %}active{% endif %}"
+                href="{% url 'servicios:admin_module' 'finanzas' %}">
+
+                <i class="bi bi-wallet2"></i>
+                <span>Finanzas</span>
+
+            </a>
+
+            <a
+                class="nav-link {% if admin_section == 'documentos' %}active{% endif %}"
+                href="{% url 'servicios:admin_module' 'documentos' %}">
+
+                <i class="bi bi-folder2"></i>
+                <span>Documentos</span>
+
+            </a>
+
+            <a
+                class="nav-link {% if admin_section == 'comunicaciones' %}active{% endif %}"
+                href="{% url 'servicios:admin_module' 'comunicaciones' %}">
+
+                <i class="bi bi-chat-square-text"></i>
+                <span>Comunicaciones</span>
+
+            </a>
+
+            <a
+                class="nav-link {% if admin_section == 'informes' %}active{% endif %}"
+                href="{% url 'servicios:admin_module' 'informes' %}">
+
+                <i class="bi bi-file-earmark-bar-graph"></i>
+                <span>Informes</span>
+
+            </a>
+
+            <a
+                class="nav-link {% if admin_section == 'configuracion' %}active{% endif %}"
+                href="{% url 'servicios:admin_module' 'configuracion' %}">
+
+                <i class="bi bi-gear"></i>
+                <span>Configuración</span>
+
+            </a>
+
+        </nav>
+
+        <!-- PIE DEL MENÚ -->
+        <div class="sidebar-bottom">
+
+            <div class="sidebar-help">
+
+                <i class="bi bi-question-circle"></i>
+
+                <div>
+                    <strong>¿Necesitas ayuda?</strong>
+                    <small>Centro de soporte</small>
+                </div>
+
+                <i class="bi bi-arrow-up-right"></i>
+
+            </div>
+
+            <div class="sidebar-footer">
+
+                <span class="footer-dot"></span>
+                <span>Vita Gestión</span>
+                <small>v0.1 · Desarrollo</small>
+
+            </div>
+
+        </div>
+
+    </aside>
+
+    <!-- FONDO DEL MENÚ MÓVIL -->
+    <div
+        class="sidebar-overlay"
+        onclick="document.body.classList.remove('sidebar-open')">
+    </div>
+
+    <!-- CONTENIDO PRINCIPAL -->
+    <div class="admin-main">
+
+        <!-- BARRA SUPERIOR -->
+        <header class="topbar">
+
+            <button
+                class="menu-toggle"
+                type="button"
+                aria-label="Abrir menú"
+                onclick="document.body.classList.add('sidebar-open')">
+
+                <i class="bi bi-list"></i>
+
+            </button>
+
+            <div class="breadcrumbs">
+
+                <span>Vita Gestión</span>
+
+                <i class="bi bi-chevron-right"></i>
+
+                <strong>
+                    {% block breadcrumb %}Inicio{% endblock %}
+                </strong>
+
+            </div>
+
+            <div class="topbar-actions">
+
+                <button
+                    class="top-icon"
+                    type="button"
+                    aria-label="Notificaciones">
+
+                    <i class="bi bi-bell"></i>
+
+                </button>
+
+                <!-- USUARIO CONECTADO -->
+                <div class="user-menu">
+
+                    <span class="avatar">
+                        {{ user.username|slice:':1'|upper }}
+                    </span>
+
+                    <div class="user-meta">
+
+                        <strong>
+                            {{ user.get_full_name|default:user.username }}
+                        </strong>
+
+                        <small>Sesión iniciada</small>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+        </header>
+
+        <!-- CONTENIDO DE CADA MÓDULO -->
+        <main class="page-content">
+
+            {% block content %}
+            {% endblock %}
+
+        </main>
+
+    </div>
+
+</body>
+</html>

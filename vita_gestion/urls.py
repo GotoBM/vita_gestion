@@ -1,0 +1,12 @@
+from django.contrib import admin
+from django.contrib.auth.views import LogoutView, LoginView
+from django.urls import include, path
+
+urlpatterns = [
+    path('login/', LoginView.as_view(template_name='admin_vita/login.html'), name='login'),
+    path('admin/', admin.site.urls),
+    path('gestion/comunidades/', include('comunidades.urls')),
+    path('gestion/residentes/', include('residentes.urls')),
+    path('salir/', LogoutView.as_view(), name='salir'),   # cierre de sesión (POST)
+    path('', include('servicios.urls')),
+]

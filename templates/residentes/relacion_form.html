@@ -1,0 +1,79 @@
+
+{% extends 'admin_vita/base_admin.html' %}
+
+{% block title %}
+    {% if form.instance.pk %}Editar relación{% else %}Asociar unidad{% endif %}
+{% endblock %}
+
+{% block breadcrumb %}
+Residentes / {{ residente.nombre_completo }} / Unidad
+{% endblock %}
+
+{% block content %}
+<section class="page-heading">
+    <div>
+        <p class="eyebrow">RELACIÓN CON UNIDAD</p>
+
+        {% if form.instance.pk %}
+            <h1>Editar relación</h1>
+            <p class="page-subtitle">
+                Modifica el vínculo de {{ residente.nombre_completo }}
+                con la unidad seleccionada.
+            </p>
+        {% else %}
+            <h1>Asociar nueva unidad</h1>
+            <p class="page-subtitle">
+                Registra otro vínculo de {{ residente.nombre_completo }}.
+                Puedes asociar esta persona a varias unidades.
+            </p>
+        {% endif %}
+    </div>
+</section>
+
+{% if messages %}
+    {% for message in messages %}
+        <div class="vita-message">{{ message }}</div>
+    {% endfor %}
+{% endif %}
+
+<form method="post" class="vita-form">
+    {% csrf_token %}
+
+    {{ form.non_field_errors }}
+
+    <div class="form-grid">
+        {% for field in form %}
+            <div class="form-field {% if field.name == 'observaciones' %}field-wide{% endif %}">
+                <label for="{{ field.id_for_label }}">
+                    {{ field.label }}
+                </label>
+
+                {{ field }}
+
+                {% if field.help_text %}
+                    <small>{{ field.help_text }}</small>
+                {% endif %}
+
+                {% for error in field.errors %}
+                    <small class="form-error">{{ error }}</small>
+                {% endfor %}
+            </div>
+        {% endfor %}
+    </div>
+
+    <div class="form-actions">
+        <a class="button-secondary"
+           href="{% url 'residentes:detalle' residente.pk %}">
+            Cancelar
+        </a>
+
+        <button class="button-primary" type="submit">
+            {% if form.instance.pk %}
+                Guardar cambios
+            {% else %}
+                Guardar relación
+            {% endif %}
+        </button>
+    </div>
+</form>
+{% endblock %}

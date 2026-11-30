@@ -1,0 +1,263 @@
+
+{% extends 'admin_vita/base_admin.html' %}
+
+{% block title %}{{ comunidad.nombre }}{% endblock %}
+
+{% block breadcrumb %}
+<a href="{% url 'comunidades:lista' %}">Comunidades</a>
+<i class="bi bi-chevron-right"></i>
+{{ comunidad.nombre }}
+{% endblock %}
+
+{% block content %}
+
+<section class="page-heading community-detail-heading">
+    <div>
+        <p class="eyebrow">GESTIÓN DE COMUNIDADES / FICHA</p>
+
+        <div class="community-title-row">
+            <h1>{{ comunidad.nombre }}</h1>
+
+            <span class="community-state {% if comunidad.estado == 'activa' %}is-active{% else %}is-inactive{% endif %}">
+                {{ comunidad.get_estado_display }}
+            </span>
+        </div>
+
+        <p class="page-subtitle">
+            <i class="bi bi-geo-alt"></i>
+            {{ comunidad.direccion }}, {{ comunidad.comuna }}, {{ comunidad.region }}
+        </p>
+    </div>
+
+    <a class="button-primary" href="{% url 'comunidades:editar' comunidad.pk %}">
+        <i class="bi bi-pencil"></i>
+        Editar comunidad
+    </a>
+</section>
+
+{% if messages %}
+    {% for message in messages %}
+        <div class="vita-message">{{ message }}</div>
+    {% endfor %}
+{% endif %}
+
+<section class="detail-stats">
+
+    <article class="stat-card">
+        <span class="stat-label">Unidades activas</span>
+        <strong class="stat-value">{{ unidades_activas|default:0 }}</strong>
+        <small>Unidades disponibles en el registro</small>
+    </article>
+
+    <article class="stat-card">
+        <span class="stat-label">Unidades inactivas</span>
+        <strong class="stat-value">{{ unidades_inactivas|default:0 }}</strong>
+        <small>Unidades desactivadas</small>
+    </article>
+
+    <article class="stat-card">
+        <span class="stat-label">Unidades declaradas</span>
+        <strong class="stat-value">{{ comunidad.cantidad_unidades }}</strong>
+        <small>Capacidad informada</small>
+    </article>
+
+    <article class="stat-card">
+        <span class="stat-label">Torres</span>
+        <strong class="stat-value">{{ comunidad.cantidad_torres }}</strong>
+        <small>Distribución de la comunidad</small>
+    </article>
+
+</section>
+
+<section class="panel community-detail-panel">
+
+    <div class="panel-heading">
+        <div>
+            <h2>Información general</h2>
+            <p>Datos administrativos y de contacto de la comunidad.</p>
+        </div>
+
+        <i class="bi bi-buildings detail-section-icon"></i>
+    </div>
+
+    <div class="detail-info-grid">
+
+        <div>
+            <small>Tipo de comunidad</small>
+            <strong>{{ comunidad.get_tipo_display|default:'No especificado' }}</strong>
+        </div>
+
+        <div>
+            <small>Administrador responsable</small>
+            <strong>{{ comunidad.administrador|default:'No asignado' }}</strong>
+        </div>
+
+        <div>
+            <small>Correo de contacto</small>
+            <strong>
+                {% if comunidad.correo_contacto %}
+                    <a href="mailto:{{ comunidad.correo_contacto }}">{{ comunidad.correo_contacto }}</a>
+                {% else %}
+                    No registrado
+                {% endif %}
+            </strong>
+        </div>
+
+        <div>
+            <small>Teléfono</small>
+            <strong>
+                {% if comunidad.telefono_contacto %}
+                    <a href="tel:{{ comunidad.telefono_contacto }}">{{ comunidad.telefono_contacto }}</a>
+                {% else %}
+                    No registrado
+                {% endif %}
+            </strong>
+        </div>
+
+        <div>
+            <small>Inicio de administración</small>
+            <strong>{{ comunidad.fecha_inicio|date:'d/m/Y'|default:'No registrado' }}</strong>
+        </div>
+
+        <div>
+            <small>Comuna y región</small>
+            <strong>{{ comunidad.comuna }}, {{ comunidad.region }}</strong>
+        </div>
+
+    </div>
+
+    {% if comunidad.observaciones %}
+        <div class="detail-observations">
+            <strong>Observaciones</strong>
+            <p>{{ comunidad.observaciones|linebreaksbr }}</p>
+        </div>
+    {% endif %}
+
+</section>
+
+<section class="panel community-detail-panel">
+
+    <div class="panel-heading">
+        <div>
+            <h2>Unidades de la comunidad</h2>
+            <p>Departamentos, casas y espacios asociados.</p>
+        </div>
+
+        <a class="button-primary" href="{% url 'comunidades:crear_unidad' comunidad.pk %}">
+            <i class="bi bi-plus-lg"></i>
+            Agregar unidad
+        </a>
+    </div>
+
+    <div class="community-unit-toolbar">
+        <span>
+            <i class="bi bi-list-ul"></i>
+            {{ unidades.count }} unidades registradas
+        </span>
+    </div>
+
+    <div class="table-wrap">
+        <table class="vita-table">
+
+            <thead>
+                <tr>
+                    <th>Identificador</th>
+                    <th>Torre</th>
+                    <th>Piso</th>
+                    <th>Tipo</th>
+                    <th>Estado</th>
+                    <th>Acciones</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                {% for u in unidades %}
+                    <tr>
+                        <td>
+                            <strong>{{ u.identificador }}</strong>
+                        </td>
+
+                        <td>{{ u.torre|default:'-' }}</td>
+
+                        <td>{{ u.piso|default:'-' }}</td>
+
+                        <td>{{ u.get_tipo_display }}</td>
+
+                        <td>
+                            {% if u.activa %}
+                                <span class="unit-status is-active">
+                                    <span></span>
+                                    Activa
+                                </span>
+                            {% else %}
+                                <span class="unit-status is-inactive">
+                                    <span></span>
+                                    Inactiva
+                                </span>
+                            {% endif %}
+                        </td>
+
+                        <td>
+                            <div class="unit-actions">
+                                <a
+                                    class="button-secondary unit-action-button"
+                                    href="{% url 'comunidades:editar_unidad' comunidad.pk u.pk %}"
+                                    title="Editar unidad"
+                                >
+                                    <i class="bi bi-pencil"></i>
+                                    Editar
+                                </a>
+
+                                <form
+                                    method="post"
+                                    action="{% url 'comunidades:cambiar_estado_unidad' comunidad.pk u.pk %}"
+                                    onsubmit="return confirm('{% if u.activa %}¿Desactivar{% else %}¿Reactivar{% endif %} la unidad {{ u.identificador }}?');"
+                                >
+                                    {% csrf_token %}
+
+                                    <button
+                                        type="submit"
+                                        class="unit-action-button {% if u.activa %}unit-deactivate-button{% else %}unit-reactivate-button{% endif %}"
+                                    >
+                                        {% if u.activa %}
+                                            <i class="bi bi-pause-circle"></i>
+                                            Desactivar
+                                        {% else %}
+                                            <i class="bi bi-arrow-counterclockwise"></i>
+                                            Reactivar
+                                        {% endif %}
+                                    </button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+
+                {% empty %}
+                    <tr>
+                        <td colspan="6" class="table-empty">
+                            <i class="bi bi-houses"></i>
+                            <strong>No hay unidades registradas</strong>
+
+                            <p>
+                                Agrega las unidades para comenzar a organizar
+                                los residentes de esta comunidad.
+                            </p>
+
+                            <a
+                                class="button-secondary"
+                                href="{% url 'comunidades:crear_unidad' comunidad.pk %}"
+                            >
+                                <i class="bi bi-plus-lg"></i>
+                                Agregar primera unidad
+                            </a>
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+
+        </table>
+    </div>
+
+</section>
+
+{% endblock %}

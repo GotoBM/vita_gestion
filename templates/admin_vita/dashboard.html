@@ -1,0 +1,189 @@
+
+{% extends 'admin_vita/base_admin.html' %}
+
+{% block title %}Inicio{% endblock %}
+{% block breadcrumb %}Inicio{% endblock %}
+
+{% block content %}
+
+<section class="page-heading">
+    <div>
+        <p class="eyebrow">PANEL DE ADMINISTRACIÓN</p>
+
+        <h1>
+            Bienvenido, {{ user.get_short_name|default:user.username }}
+        </h1>
+
+        <p class="page-subtitle">
+            Aquí puedes consultar y gestionar tus comunidades desde un solo lugar.
+        </p>
+    </div>
+
+    <a class="button-primary" href="{% url 'comunidades:crear' %}">
+        <i class="bi bi-plus-lg"></i>
+        Nueva comunidad
+    </a>
+</section>
+
+<section class="stats-grid" aria-label="Indicadores principales">
+
+    {% for stat in stats %}
+
+    <article class="stat-card">
+
+        <div class="stat-top">
+            <span class="stat-label">{{ stat.label }}</span>
+
+            <span class="stat-icon {{ stat.tone }}">
+                <i class="bi {{ stat.icon }}"></i>
+            </span>
+        </div>
+
+        <strong class="stat-value">{{ stat.value }}</strong>
+
+        <p class="stat-detail">{{ stat.detail }}</p>
+
+    </article>
+
+    {% endfor %}
+
+</section>
+
+<section class="dashboard-grid">
+
+    <article class="panel activity-panel">
+
+        <div class="panel-heading">
+            <div>
+                <h2>Actividad reciente</h2>
+                <p>Movimientos registrados en tus comunidades</p>
+            </div>
+        </div>
+
+        {% if activities %}
+
+            <div class="activity-list">
+
+                {% for activity in activities %}
+
+                    <div class="activity-item">
+                        <div class="activity-info">
+                            <strong>{{ activity.title }}</strong>
+                            <small>{{ activity.community }}</small>
+                        </div>
+                    </div>
+
+                {% endfor %}
+
+            </div>
+
+        {% else %}
+
+            <div class="empty-state">
+                <i class="bi bi-clipboard2-check"></i>
+                <strong>Aún no hay actividad registrada</strong>
+                <p>
+                    Aquí aparecerán las incidencias, tareas,
+                    mantenciones y otros movimientos.
+                </p>
+            </div>
+
+        {% endif %}
+
+    </article>
+
+    <article class="panel upcoming-panel">
+
+        <div class="panel-heading">
+            <div>
+                <h2>Próximas actividades</h2>
+                <p>Agenda de gestión</p>
+            </div>
+        </div>
+
+        {% if upcoming %}
+
+            <div class="upcoming-list">
+
+                {% for item in upcoming %}
+
+                    <div class="upcoming-item">
+                        <div class="upcoming-info">
+                            <strong>{{ item.title }}</strong>
+                            <small>{{ item.community }}</small>
+                        </div>
+                    </div>
+
+                {% endfor %}
+
+            </div>
+
+        {% else %}
+
+            <div class="empty-state">
+                <i class="bi bi-calendar3"></i>
+                <strong>No hay actividades programadas</strong>
+                <p>
+                    Cuando implementemos Mantenciones y Operaciones,
+                    podrás consultar aquí sus próximas fechas.
+                </p>
+            </div>
+
+        {% endif %}
+
+    </article>
+
+</section>
+
+<section class="quick-section">
+
+    <div class="panel-heading">
+        <div>
+            <h2>Accesos rápidos</h2>
+            <p>Accede directamente a las funciones principales</p>
+        </div>
+    </div>
+
+    <div class="quick-grid">
+
+        <a href="{% url 'comunidades:crear' %}" class="quick-card">
+            <span class="quick-icon sage">
+                <i class="bi bi-buildings"></i>
+            </span>
+            <strong>Agregar comunidad</strong>
+            <small>Registrar una nueva comunidad</small>
+            <i class="bi bi-arrow-up-right quick-arrow"></i>
+        </a>
+
+        <a href="{% url 'comunidades:lista' %}" class="quick-card">
+            <span class="quick-icon olive">
+                <i class="bi bi-houses"></i>
+            </span>
+            <strong>Ver comunidades</strong>
+            <small>Consultar comunidades y unidades</small>
+            <i class="bi bi-arrow-up-right quick-arrow"></i>
+        </a>
+
+        <a href="{% url 'residentes:crear' %}" class="quick-card">
+            <span class="quick-icon terracotta">
+                <i class="bi bi-person-plus"></i>
+            </span>
+            <strong>Agregar residente</strong>
+            <small>Registrar una persona</small>
+            <i class="bi bi-arrow-up-right quick-arrow"></i>
+        </a>
+
+        <a href="{% url 'residentes:lista' %}" class="quick-card">
+            <span class="quick-icon neutral">
+                <i class="bi bi-people"></i>
+            </span>
+            <strong>Ver residentes</strong>
+            <small>Consultar el directorio</small>
+            <i class="bi bi-arrow-up-right quick-arrow"></i>
+        </a>
+
+    </div>
+
+</section>
+
+{% endblock %}

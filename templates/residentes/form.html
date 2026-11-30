@@ -1,0 +1,65 @@
+{% extends 'admin_vita/base_admin.html' %}
+{% block title %}{{ titulo }}{% endblock %}
+{% block breadcrumb %}<a href="{% url 'residentes:lista' %}">Residentes</a> / {{ titulo }}{% endblock %}
+{% block content %}
+{% if form.instance.pk %}{% url 'residentes:detalle' form.instance.pk as url_cancelar %}{% else %}{% url 'residentes:lista' as url_cancelar %}{% endif %}
+<section class="page-heading">
+  <div>
+    <p class="eyebrow">DIRECTORIO DE PERSONAS</p>
+    <h1>{{ titulo }}</h1>
+    <p class="page-subtitle">Registra los datos de contacto. Las unidades se asocian desde la ficha del residente.</p>
+  </div>
+  <a class="button-secondary" href="{{ url_cancelar }}">Cancelar</a>
+</section>
+
+<form method="post" class="community-form" novalidate>
+  {% csrf_token %}
+  {% if form.non_field_errors %}<div class="form-errors">{{ form.non_field_errors }}</div>{% endif %}
+
+  <section class="form-section">
+    <div class="form-section-heading">
+      <h2>Datos personales</h2>
+      <p>Nombre y estado de la persona en el directorio.</p>
+    </div>
+    <div class="form-grid">
+      {% for field in form %}{% if field.name == 'nombres' or field.name == 'apellidos' or field.name == 'estado' %}
+      <div class="form-field">
+        <label for="{{ field.id_for_label }}">{{ field.label }}{% if field.field.required %} <span>*</span>{% endif %}</label>
+        {{ field }}
+        {% if field.help_text %}<small>{{ field.help_text }}</small>{% endif %}
+        {{ field.errors }}
+      </div>
+      {% endif %}{% endfor %}
+    </div>
+  </section>
+
+  <section class="form-section">
+    <div class="form-section-heading">
+      <h2>Contacto</h2>
+      <p>Canales para comunicarse con la persona.</p>
+    </div>
+    <div class="form-grid">
+      {% for field in form %}{% if field.name == 'correo' or field.name == 'telefono' %}
+      <div class="form-field">
+        <label for="{{ field.id_for_label }}">{{ field.label }}{% if field.field.required %} <span>*</span>{% endif %}</label>
+        {{ field }}
+        {{ field.errors }}
+      </div>
+      {% endif %}{% endfor %}
+    </div>
+  </section>
+
+  <section class="form-section">
+    <div class="form-section-heading">
+      <h2>{{ form.observaciones.label }}</h2>
+      <p>Notas de uso interno; no son visibles para el residente.</p>
+    </div>
+    <div class="form-field">{{ form.observaciones }}{{ form.observaciones.errors }}</div>
+  </section>
+
+  <div class="form-actions">
+    <a class="button-secondary" href="{{ url_cancelar }}">Cancelar</a>
+    <button class="button-primary" type="submit"><i class="bi bi-check2"></i> Guardar residente</button>
+  </div>
+</form>
+{% endblock %}
