@@ -41,6 +41,7 @@ INSTALLED_APPS = [
     'comunidades',
     'residentes',
     'operaciones',
+    'incidencias',
 ]
 
 MIDDLEWARE = [
@@ -124,6 +125,11 @@ STATICFILES_DIRS = [BASE_DIR / 'static']
 
 # Default primary key field type
 # https://docs.djangoproject.com/en/4.2/ref/settings/#default-auto-field
+
+# Archivos privados (fotos de incidencias): fuera de static/media, sin URL pública.
+# Se entregan solo mediante vistas que exigen sesión.
+PRIVATE_MEDIA_ROOT = Path(os.environ.get('DJANGO_PRIVATE_MEDIA_ROOT', BASE_DIR / 'privado'))
+FILE_UPLOAD_PERMISSIONS = 0o640
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 

@@ -14,6 +14,7 @@ from django.views.generic import (
 from .forms import CategoriaForm, ServicioForm
 from .models import Categoria, Servicio
 from comunidades.models import Comunidad
+from incidencias.models import HistorialIncidencia, Incidencia
 from operaciones.models import HistorialTarea, Tarea
 
 
@@ -296,6 +297,29 @@ def dashboard_vita(request):
     tareas_abiertas = Tarea.objects.filter(estado__in=Tarea.ESTADOS_ABIERTOS).select_related('comunidad')
     atrasadas = tareas_abiertas.filter(fecha_limite__lt=hoy).count()
 
+    incidencias_abiertas = Incidencia.objects.filter(estado__in=Incidencia.ESTADOS_ABIERTOS)
+    urgentes = incidencias_abiertas.filter(prioridad='urgente').count()
+
+    # Actividad reciente: últimos movimientos de tareas e incidencias, mezclados por fecha.
+    actividad = [
+        {
+            'title': f'{h.tarea.codigo} · {h.accion}', 'creado': h.creado,
+            'community': h.tarea.comunidad.nombre, 'icon': 'bi-list-check', 'tone': 'sage',
+            'url': reverse('operaciones:detalle', args=[h.tarea_id]),
+        }
+        for h in HistorialTarea.objects.select_related('tarea__comunidad')[:6]
+    ] + [
+        {
+            'title': f'{h.incidencia.codigo} · {h.accion}', 'creado': h.creado,
+            'community': h.incidencia.comunidad.nombre, 'icon': 'bi-exclamation-diamond', 'tone': 'terracotta',
+            'url': reverse('incidencias:detalle', args=[h.incidencia_id]),
+        }
+        for h in HistorialIncidencia.objects.select_related('incidencia__comunidad')[:6]
+    ]
+    actividad.sort(key=lambda a: a['creado'], reverse=True)
+    for a in actividad:
+        a['community'] = f"{a['community']} · {timezone.localtime(a['creado']):%d-%m-%Y %H:%M}"
+
     context = {
         'admin_section': 'inicio',
 
@@ -327,20 +351,17 @@ def dashboard_vita(request):
                 'icon': 'bi-list-check',
                 'tone': 'neutral',
                 'detail': f'{atrasadas} atrasada{"s" if atrasadas != 1 else ""}',
-                'url': reverse('operaciones:lista'),
+            },
+            {
+                'label': 'Incidencias abiertas',
+                'value': incidencias_abiertas.count(),
+                'icon': 'bi-exclamation-diamond',
+                'tone': 'terracotta',
+                'detail': f'{urgentes} urgente{"s" if urgentes != 1 else ""}',
             },
         ],
 
-        # Actividad y agenda provienen de Operaciones; Incidencias y
-        # Mantenciones se sumarán cuando existan esos módulos.
-        'activities': [
-            {
-                'title': f'{h.tarea.codigo} · {h.accion}',
-                'community': f'{h.tarea.comunidad.nombre} · {h.creado:%d-%m-%Y %H:%M}',
-                'url': reverse('operaciones:detalle', args=[h.tarea_id]),
-            }
-            for h in HistorialTarea.objects.select_related('tarea__comunidad')[:6]
-        ],
+        'activities': actividad[:6],
         'upcoming': [
             {
                 'title': f'{t.codigo} · {t.titulo}',

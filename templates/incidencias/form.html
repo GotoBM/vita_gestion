@@ -1,0 +1,124 @@
+{% extends 'admin_vita/base_admin.html' %}
+{% block title %}{{ titulo }}{% endblock %}
+{% block breadcrumb %}<a href="{% url 'incidencias:lista' %}">Incidencias</a> / {{ titulo }}{% endblock %}
+{% block content %}
+{% if incidencia %}{% url 'incidencias:detalle' incidencia.pk as url_cancelar %}{% else %}{% url 'incidencias:lista' as url_cancelar %}{% endif %}
+<section class="page-heading">
+  <div>
+    <p class="eyebrow">INCIDENCIAS</p>
+    <h1>{{ titulo }}</h1>
+    <p class="page-subtitle">Describe el problema, dónde ocurre y quién lo reporta. Adjunta fotos si las tienes.</p>
+  </div>
+  <a class="button-secondary" href="{{ url_cancelar }}">Cancelar</a>
+</section>
+
+<form method="post" enctype="multipart/form-data" class="community-form" novalidate>
+  {% csrf_token %}
+  {% if form.non_field_errors %}<div class="form-errors">{{ form.non_field_errors }}</div>{% endif %}
+
+  <section class="form-section">
+    <div class="form-section-heading"><h2>El problema</h2><p>Qué ocurre y qué tan urgente es.</p></div>
+    <div class="form-grid">
+      {% for field in form %}{% if field.name == 'titulo' or field.name == 'categoria' or field.name == 'prioridad' or field.name == 'descripcion' %}
+      <div class="form-field{% if field.name == 'titulo' or field.name == 'descripcion' %} field-wide{% endif %}">
+        <label for="{{ field.id_for_label }}">{{ field.label }}{% if field.field.required %} <span>*</span>{% endif %}</label>
+        {{ field }}{{ field.errors }}
+      </div>
+      {% endif %}{% endfor %}
+    </div>
+  </section>
+
+  <section class="form-section">
+    <div class="form-section-heading"><h2>Ubicación</h2><p>Comunidad y lugar exacto donde se encuentra el problema.</p></div>
+    <div class="form-grid">
+      {% for field in form %}{% if field.name == 'comunidad' or field.name == 'unidad' or field.name == 'ubicacion' %}
+      <div class="form-field{% if field.name == 'ubicacion' %} field-wide{% endif %}">
+        <label for="{{ field.id_for_label }}">{{ field.label }}{% if field.field.required %} <span>*</span>{% endif %}</label>
+        {{ field }}{% if field.help_text %}<small>{{ field.help_text }}</small>{% endif %}{{ field.errors }}
+      </div>
+      {% endif %}{% endfor %}
+    </div>
+  </section>
+
+  <section class="form-section">
+    <div class="form-section-heading"><h2>Reporte</h2><p>Quién informó el problema, cuándo y quién se hará cargo.</p></div>
+    <div class="form-grid">
+      {% for field in form %}{% if field.name == 'origen' or field.name == 'fecha_reporte' or field.name == 'residente' or field.name == 'reportante_nombre' or field.name == 'responsable' %}
+      <div class="form-field"{% if field.name == 'residente' %} data-origen="residente"{% endif %}>
+        <label for="{{ field.id_for_label }}">{{ field.label }}{% if field.field.required %} <span>*</span>{% endif %}</label>
+        {{ field }}{{ field.errors }}
+        {% if field.name == 'responsable' and not incidencia %}<small>Si eliges un responsable, la incidencia queda "Asignada".</small>{% endif %}
+      </div>
+      {% endif %}{% endfor %}
+    </div>
+  </section>
+
+  {% if form.fotos %}
+  <section class="form-section">
+    <div class="form-section-heading"><h2>Fotografías</h2><p>Se guardan como fotos del "antes". Son privadas: solo las ve el personal con sesión.</p></div>
+    <div class="form-field">
+      <label class="inc-dropzone" for="{{ form.fotos.id_for_label }}">
+        <i class="bi bi-camera"></i>
+        <strong>Seleccionar fotografías</strong>
+        <small>{{ form.fotos.help_text }}</small>
+        {{ form.fotos }}
+      </label>
+      {{ form.fotos.errors }}
+      <div class="inc-preview" id="vista-previa" aria-live="polite"></div>
+    </div>
+  </section>
+  {% endif %}
+
+  <div class="form-actions">
+    <a class="button-secondary" href="{{ url_cancelar }}">Cancelar</a>
+    <button class="button-primary" type="submit"><i class="bi bi-check2"></i> Guardar incidencia</button>
+  </div>
+</form>
+
+<script>
+  (function () {
+    // Solo muestra las unidades de la comunidad elegida.
+    const comunidad = document.getElementById('id_comunidad');
+    const unidad = document.getElementById('id_unidad');
+    function filtrarUnidades() {
+      Array.from(unidad.options).forEach(function (op) {
+        if (!op.value) return;
+        const visible = !comunidad.value || op.dataset.comunidad === comunidad.value;
+        op.hidden = !visible;
+        op.disabled = !visible;
+        if (!visible && op.selected) unidad.value = '';
+      });
+    }
+    comunidad.addEventListener('change', filtrarUnidades);
+    filtrarUnidades();
+
+    // El selector de residente solo aplica cuando reporta un residente.
+    const origen = document.getElementById('id_origen');
+    const campoResidente = document.querySelector('[data-origen="residente"]');
+    function actualizarOrigen() { campoResidente.hidden = origen.value !== 'residente'; }
+    origen.addEventListener('change', actualizarOrigen);
+    actualizarOrigen();
+
+    // Vista previa de las fotos antes de enviarlas.
+    const fotos = document.getElementById('id_fotos');
+    const previa = document.getElementById('vista-previa');
+    if (fotos && previa) {
+      fotos.addEventListener('change', function () {
+        previa.innerHTML = '';
+        Array.from(fotos.files).forEach(function (archivo) {
+          const figura = document.createElement('figure');
+          const img = document.createElement('img');
+          img.src = URL.createObjectURL(archivo);
+          img.alt = 'Vista previa de ' + archivo.name;
+          img.onload = function () { URL.revokeObjectURL(img.src); };
+          const pie = document.createElement('figcaption');
+          pie.textContent = archivo.name + (archivo.size > 5 * 1024 * 1024 ? ' · supera 5 MB' : '');
+          if (archivo.size > 5 * 1024 * 1024) figura.className = 'is-invalid';
+          figura.append(img, pie);
+          previa.append(figura);
+        });
+      });
+    }
+  })();
+</script>
+{% endblock %}

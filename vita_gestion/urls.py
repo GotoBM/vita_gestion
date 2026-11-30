@@ -8,6 +8,7 @@ urlpatterns = [
     path('gestion/comunidades/', include('comunidades.urls')),
     path('gestion/residentes/', include('residentes.urls')),
     path('gestion/operaciones/', include('operaciones.urls')),
+    path('gestion/incidencias/', include('incidencias.urls')),
     path('salir/', LogoutView.as_view(), name='salir'),   # cierre de sesión (POST)
     path('', include('servicios.urls')),
 ]

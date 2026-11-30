@@ -25,7 +25,7 @@
     </a>
 </section>
 
-<section class="stats-grid" aria-label="Indicadores principales">
+<section class="stats-grid dashboard-stats" aria-label="Indicadores principales">
 
     {% for stat in stats %}
 
@@ -67,7 +67,7 @@
                 {% for activity in activities %}
 
                     <a class="activity-item" href="{{ activity.url }}">
-                        <span class="activity-mark sage"><i class="bi bi-list-check"></i></span>
+                        <span class="activity-mark {{ activity.tone }}"><i class="bi {{ activity.icon }}"></i></span>
                         <div class="activity-info">
                             <strong>{{ activity.title }}</strong>
                             <small>{{ activity.community }}</small>
@@ -84,8 +84,7 @@
                 <i class="bi bi-clipboard2-check"></i>
                 <strong>Aún no hay actividad registrada</strong>
                 <p>
-                    Aquí aparecerán las incidencias, tareas,
-                    mantenciones y otros movimientos.
+                    Aquí aparecerán los movimientos de tareas e incidencias.
                 </p>
             </div>
 

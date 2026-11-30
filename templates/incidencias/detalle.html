@@ -1,0 +1,185 @@
+{% extends 'admin_vita/base_admin.html' %}
+{% block title %}{{ incidencia.codigo }} · {{ incidencia.titulo }}{% endblock %}
+{% block breadcrumb %}<a href="{% url 'incidencias:lista' %}">Incidencias</a> / {{ incidencia.codigo }}{% endblock %}
+{% block content %}
+<section class="page-heading">
+  <div>
+    <p class="eyebrow">{{ incidencia.codigo }} · {{ incidencia.get_categoria_display|upper }}</p>
+    <h1>{{ incidencia.titulo }}</h1>
+    <p class="page-subtitle"><a class="op-link" href="{% url 'comunidades:detalle' incidencia.comunidad.pk %}">{{ incidencia.comunidad.nombre }}</a> · {{ incidencia.ubicacion }} · Reportada el {{ incidencia.fecha_reporte|date:'d-m-Y H:i' }}</p>
+  </div>
+  <div class="inc-heading-actions">
+    {% if perms.operaciones.add_tarea and incidencia.abierta %}
+    <a class="button-secondary" href="{% url 'operaciones:crear' %}?incidencia={{ incidencia.pk }}"><i class="bi bi-list-check"></i> Generar tarea</a>
+    {% endif %}
+    {% if perms.incidencias.change_incidencia %}
+    <a class="button-secondary" href="{% url 'incidencias:editar' incidencia.pk %}"><i class="bi bi-pencil"></i> Editar</a>
+    {% endif %}
+  </div>
+</section>
+
+{% for message in messages %}<div class="vita-message{% if message.tags == 'error' %} is-error{% endif %}">{{ message }}</div>{% endfor %}
+
+<div class="resident-detail-grid">
+  <div>
+    <section class="detail-panel">
+      <div class="panel-heading">
+        <h2>Detalle</h2>
+        <span class="op-estado inc-estado-{{ incidencia.estado }}">{{ incidencia.get_estado_display }}</span>
+      </div>
+      <dl class="detail-list">
+        <div><dt>Prioridad</dt><dd><span class="op-badge prioridad-{{ incidencia.prioridad }}">{{ incidencia.get_prioridad_display }}</span></dd></div>
+        <div><dt>Reportado por</dt><dd>{{ incidencia.reportante }} <small class="op-muted">({{ incidencia.get_origen_display }})</small></dd></div>
+        {% if incidencia.unidad %}<div><dt>Unidad relacionada</dt><dd>{{ incidencia.unidad.identificador }}{% if incidencia.unidad.torre %} · Torre {{ incidencia.unidad.torre }}{% endif %}</dd></div>{% endif %}
+        <div><dt>Responsable</dt><dd>{{ incidencia.responsable_nombre }}</dd></div>
+        {% if incidencia.resuelta_en %}<div><dt>Resuelta el</dt><dd>{{ incidencia.resuelta_en|date:'d-m-Y H:i' }}</dd></div>{% endif %}
+        {% if incidencia.cerrada_en %}<div><dt>Cerrada el</dt><dd>{{ incidencia.cerrada_en|date:'d-m-Y H:i' }}</dd></div>{% endif %}
+        {% if incidencia.estado == 'no_procede' %}<div><dt>Justificación</dt><dd>{{ incidencia.justificacion|linebreaksbr }}</dd></div>{% endif %}
+        <div><dt>Descripción</dt><dd>{{ incidencia.descripcion|linebreaksbr }}</dd></div>
+        <div><dt>Registrada por</dt><dd>{% if incidencia.registrada_por %}{{ incidencia.registrada_por.get_full_name|default:incidencia.registrada_por.username }}{% else %}—{% endif %} · {{ incidencia.creada|date:'d-m-Y H:i' }}</dd></div>
+      </dl>
+    </section>
+
+    {% if puede_actualizar %}
+    <section class="detail-panel">
+      <div class="panel-heading"><h2>Actualizar estado</h2></div>
+      <form method="post" action="{% url 'incidencias:cambiar_estado' incidencia.pk %}" class="op-estado-form">
+        {% csrf_token %}
+        <div class="form-field">
+          <label for="id_estado">Nuevo estado</label>
+          <select name="estado" id="id_estado">
+            {% for valor, nombre in estados %}{% if valor != 'cerrada' or perms.incidencias.change_incidencia %}<option value="{{ valor }}" {% if valor == incidencia.estado %}selected{% endif %}>{{ nombre }}</option>{% endif %}{% endfor %}
+          </select>
+        </div>
+        <div class="form-field" id="campo-justificacion">
+          <label for="id_justificacion">Justificación (obligatoria para "No procede")</label>
+          <textarea name="justificacion" id="id_justificacion" rows="2"></textarea>
+        </div>
+        <div class="form-actions"><button class="button-primary" type="submit">Guardar estado</button></div>
+      </form>
+    </section>
+    {% endif %}
+
+    <section class="detail-panel">
+      <div class="panel-heading"><h2>Tareas vinculadas</h2><span class="result-count">{{ tareas|length }}</span></div>
+      {% for t in tareas %}
+      <a class="inc-tarea" href="{% url 'operaciones:detalle' t.pk %}">
+        <span><strong>{{ t.codigo }} · {{ t.titulo }}</strong><small>{{ t.responsable_nombre }}{% if t.fecha_limite %} · vence {{ t.fecha_limite|date:'d-m-Y' }}{% endif %}</small></span>
+        <span class="op-estado estado-{{ t.estado }}">{{ t.get_estado_display }}</span>
+      </a>
+      {% empty %}
+      <p class="op-muted">Esta incidencia aún no genera tareas.{% if perms.operaciones.add_tarea and incidencia.abierta %} Usa "Generar tarea" para asignar el trabajo.{% endif %}</p>
+      {% endfor %}
+    </section>
+  </div>
+
+  <div>
+    <section class="detail-panel" id="fotos">
+      <div class="panel-heading"><h2>Fotografías</h2><span class="result-count">{{ total_fotos }}</span></div>
+      {% for nombre, grupo in fotos_por_tipo %}{% if grupo %}
+      <h3 class="inc-gallery-title">{{ nombre }}</h3>
+      <div class="inc-gallery">
+        {% for f in grupo %}
+        <figure>
+          <a href="{% url 'incidencias:foto' incidencia.pk f.pk %}" target="_blank" rel="noopener">
+            <img src="{% url 'incidencias:foto' incidencia.pk f.pk %}" alt="Fotografía {{ nombre|lower }} de {{ incidencia.codigo }}{% if f.descripcion %}: {{ f.descripcion }}{% endif %}" loading="lazy">
+          </a>
+          <figcaption>
+            {% if f.descripcion %}{{ f.descripcion }}<br>{% endif %}
+            <small>{{ f.creada|date:'d-m-Y H:i' }}</small>
+            {% if perms.incidencias.delete_fotoincidencia %}
+            <form method="post" action="{% url 'incidencias:eliminar_foto' incidencia.pk f.pk %}" onsubmit="return confirm('¿Eliminar esta fotografía? No se puede deshacer.');">
+              {% csrf_token %}<button type="submit" class="inc-foto-borrar" aria-label="Eliminar fotografía"><i class="bi bi-trash"></i></button>
+            </form>
+            {% endif %}
+          </figcaption>
+        </figure>
+        {% endfor %}
+      </div>
+      {% endif %}{% empty %}{% endfor %}
+      {% if not total_fotos %}<p class="op-muted">Sin fotografías.</p>{% endif %}
+
+      {% if puede_actualizar %}
+      <form method="post" enctype="multipart/form-data" action="{% url 'incidencias:subir_fotos' incidencia.pk %}" class="inc-upload">
+        {% csrf_token %}
+        <div class="form-grid">
+          <div class="form-field">
+            <label for="id_tipo">Tipo</label>
+            {{ fotos_form.tipo }}
+          </div>
+          <div class="form-field">
+            <label for="id_descripcion">Descripción (opcional)</label>
+            {{ fotos_form.descripcion }}
+          </div>
+          <div class="form-field field-wide">
+            <label for="id_fotos">Archivos</label>
+            {{ fotos_form.fotos }}
+            <small>JPG, PNG o WEBP; hasta 6 imágenes de 5 MB cada una.</small>
+            <div class="inc-preview" id="vista-previa" aria-live="polite"></div>
+          </div>
+        </div>
+        <div class="form-actions"><button class="button-secondary" type="submit"><i class="bi bi-upload"></i> Subir fotografías</button></div>
+      </form>
+      {% endif %}
+    </section>
+
+    <section class="detail-panel" id="comentarios">
+      <div class="panel-heading"><h2>Comentarios</h2><span class="result-count">{{ comentarios|length }}</span></div>
+      {% for c in comentarios %}
+      <article class="op-comment">
+        <header><strong>{% if c.autor %}{{ c.autor.get_full_name|default:c.autor.username }}{% else %}Usuario eliminado{% endif %}</strong><small>{{ c.creado|date:'d-m-Y H:i' }}</small></header>
+        <p>{{ c.texto|linebreaksbr }}</p>
+      </article>
+      {% empty %}
+      <p class="op-muted">Todavía no hay comentarios.</p>
+      {% endfor %}
+      <form method="post" action="{% url 'incidencias:comentar' incidencia.pk %}" class="op-comment-form">
+        {% csrf_token %}
+        <div class="form-field">{{ comentario_form.texto }}</div>
+        <div class="form-actions"><button class="button-secondary" type="submit"><i class="bi bi-chat-left-text"></i> Comentar</button></div>
+      </form>
+    </section>
+
+    <section class="detail-panel">
+      <div class="panel-heading"><h2>Historial</h2></div>
+      <ol class="op-timeline">
+        {% for h in historial %}
+        <li><strong>{{ h.accion }}</strong><small>{% if h.usuario %}{{ h.usuario.get_full_name|default:h.usuario.username }}{% else %}Sistema{% endif %} · {{ h.creado|date:'d-m-Y H:i' }}</small></li>
+        {% empty %}
+        <li><small>Sin movimientos registrados.</small></li>
+        {% endfor %}
+      </ol>
+    </section>
+  </div>
+</div>
+
+<script>
+  (function () {
+    const estado = document.getElementById('id_estado');
+    const justificacion = document.getElementById('campo-justificacion');
+    if (estado && justificacion) {
+      const actualizar = function () { justificacion.hidden = estado.value !== 'no_procede'; };
+      estado.addEventListener('change', actualizar);
+      actualizar();
+    }
+    const fotos = document.getElementById('id_fotos');
+    const previa = document.getElementById('vista-previa');
+    if (fotos && previa) {
+      fotos.addEventListener('change', function () {
+        previa.innerHTML = '';
+        Array.from(fotos.files).forEach(function (archivo) {
+          const figura = document.createElement('figure');
+          const img = document.createElement('img');
+          img.src = URL.createObjectURL(archivo);
+          img.alt = 'Vista previa de ' + archivo.name;
+          img.onload = function () { URL.revokeObjectURL(img.src); };
+          const pie = document.createElement('figcaption');
+          pie.textContent = archivo.name;
+          figura.append(img, pie);
+          previa.append(figura);
+        });
+      });
+    }
+  })();
+</script>
+{% endblock %}

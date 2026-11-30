@@ -2,6 +2,7 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required, permission_required
 from django.core.exceptions import PermissionDenied
 from django.core.paginator import Paginator
+from django.db import transaction
 from django.db.models import Count, Q
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
@@ -9,10 +10,19 @@ from django.utils import timezone
 from django.views.decorators.http import require_POST
 
 from comunidades.models import Comunidad
+from incidencias.models import HistorialIncidencia, Incidencia
 from .forms import CambioEstadoForm, ComentarioForm, TareaForm
 from .models import HistorialTarea, Tarea
 
 E = Tarea.Estado
+
+CATEGORIA_DESDE_INCIDENCIA = {
+    'agua': Tarea.Categoria.REPARACION,
+    'electricidad': Tarea.Categoria.REPARACION,
+    'infraestructura': Tarea.Categoria.REPARACION,
+    'seguridad': Tarea.Categoria.SEGURIDAD,
+    'aseo': Tarea.Categoria.LIMPIEZA,
+}
 
 
 def registrar(tarea, usuario, accion):
@@ -106,22 +116,48 @@ def crear(request):
     comunidad_id = entero_o_none(request.GET.get('comunidad'))
     if comunidad_id:
         inicial['comunidad'] = comunidad_id
+
+    # Tarea generada desde una incidencia: se precargan sus datos y queda vinculada.
+    incidencia = None
+    incidencia_id = entero_o_none(request.GET.get('incidencia') or request.POST.get('incidencia'))
+    if incidencia_id:
+        incidencia = get_object_or_404(Incidencia, pk=incidencia_id)
+        inicial.update({
+            'titulo': incidencia.titulo,
+            'comunidad': incidencia.comunidad_id,
+            'categoria': CATEGORIA_DESDE_INCIDENCIA.get(incidencia.categoria, Tarea.Categoria.OTRA),
+            'prioridad': incidencia.prioridad,
+            'responsable': incidencia.responsable_id,
+            'descripcion': (
+                f'Generada desde {incidencia.codigo} ({incidencia.ubicacion}).\n\n{incidencia.descripcion}'
+            ),
+        })
+
     form = TareaForm(request.POST or None, initial=inicial)
     if form.is_valid():
-        tarea = form.save(commit=False)
-        tarea.creada_por = request.user
-        tarea.save()
-        registrar(tarea, request.user, 'Creó la tarea')
+        with transaction.atomic():
+            tarea = form.save(commit=False)
+            tarea.creada_por = request.user
+            tarea.incidencia = incidencia
+            tarea.save()
+            registrar(tarea, request.user, 'Creó la tarea' + (f' desde {incidencia.codigo}' if incidencia else ''))
+            if incidencia:
+                if incidencia.estado in (Incidencia.Estado.REPORTADA, Incidencia.Estado.EN_EVALUACION):
+                    incidencia.estado = Incidencia.Estado.ASIGNADA
+                    incidencia.save(update_fields=['estado', 'actualizada'])
+                HistorialIncidencia.objects.create(
+                    incidencia=incidencia, usuario=request.user, accion=f'Generó la tarea {tarea.codigo}')
         messages.success(request, f'Tarea {tarea.codigo} creada.')
         return redirect('operaciones:detalle', pk=tarea.pk)
     return render(request, 'operaciones/form.html', {
-        'form': form, 'titulo': 'Nueva tarea', 'admin_section': 'operaciones',
+        'form': form, 'titulo': 'Nueva tarea', 'incidencia': incidencia, 'admin_section': 'operaciones',
     })
 
 
 @login_required
 def detalle(request, pk):
-    tarea = get_object_or_404(Tarea.objects.select_related('comunidad', 'responsable', 'creada_por'), pk=pk)
+    tarea = get_object_or_404(
+        Tarea.objects.select_related('comunidad', 'responsable', 'creada_por', 'incidencia'), pk=pk)
     return render(request, 'operaciones/detalle.html', {
         'tarea': tarea,
         'comentarios': tarea.comentarios.select_related('autor'),

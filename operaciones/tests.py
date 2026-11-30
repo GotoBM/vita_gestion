@@ -158,3 +158,16 @@ class ComentarioTests(BaseOperaciones):
         r = self.client.get(reverse('operaciones:detalle', args=[tarea.pk]))
         self.assertContains(r, 'Ya compré los repuestos')
         self.assertContains(r, 'Agregó un comentario')
+
+
+class UsuarioEliminadoTests(BaseOperaciones):
+    def test_ficha_funciona_si_se_borra_el_autor(self):
+        tarea = self.crear_tarea()
+        temporal = Usuario.objects.create_user('temporal', password=CLAVE)
+        ComentarioTarea.objects.create(tarea=tarea, autor=temporal, texto='Hola')
+        HistorialTarea.objects.create(tarea=tarea, usuario=temporal, accion='Algo')
+        temporal.delete()
+        self.client.login(username='admin_op', password=CLAVE)
+        r = self.client.get(reverse('operaciones:detalle', args=[tarea.pk]))
+        self.assertContains(r, 'Usuario eliminado')
+        self.assertContains(r, 'Sistema')

@@ -115,6 +115,19 @@ Rutas: `/gestion/operaciones/`, `/gestion/operaciones/nueva/` y ficha `/gestion/
 
 Pendiente: adjuntos de archivos y vínculo con Incidencias, Mantenciones y Proveedores cuando existan esos módulos.
 
+## Módulo Incidencias (incorporado)
+
+Registro de problemas en las comunidades con ubicación, unidad relacionada, categoría (agua, electricidad, infraestructura, seguridad, aseo u otra), prioridad, quién reporta y responsable.
+
+- Ciclo: reportada → en evaluación → asignada → en resolución → resuelta → cerrada; "no procede" exige justificación. El cierre definitivo lo hace quien tiene permiso de edición; el responsable asignado puede avanzar los demás estados.
+- **Fotografías privadas** (antes, después y evidencia): JPG, PNG o WEBP, hasta 6 por carga y 5 MB cada una, con vista previa. Se valida el contenido real del archivo, no solo la extensión. Se guardan en `privado/` (fuera de `static` y `media`, ignorada por git) con nombres aleatorios y solo se entregan a usuarios con sesión. En producción, la ruta se cambia con la variable `DJANGO_PRIVATE_MEDIA_ROOT`.
+- **Generar tarea**: crea una tarea de Operaciones con los datos precargados y vinculada a la incidencia (que pasa a "Asignada").
+- Comentarios, historial de cambios e indicadores (abiertas, urgentes, en resolución, resueltas del mes). El dashboard muestra las incidencias abiertas y su actividad.
+
+Rutas: `/gestion/incidencias/`, `/gestion/incidencias/nueva/` y ficha `/gestion/incidencias/<id>/`.
+
+Pendiente: portal para que los residentes reporten y vean sus propias incidencias, categorías configurables y vínculo con Mantenciones y Proveedores.
+
 ## Inicio de sesión
 
 Todo el sitio usa el login propio en `/login/`. El admin de Django (`/admin/`) sigue disponible para usuarios *staff*.

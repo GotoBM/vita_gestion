@@ -3,6 +3,7 @@ from django.db import models
 from django.utils import timezone
 
 from comunidades.models import Comunidad
+from incidencias.models import Incidencia
 
 
 class Tarea(models.Model):
@@ -63,6 +64,11 @@ class Tarea(models.Model):
     fecha_limite = models.DateField('Fecha límite', null=True, blank=True)
     completada_en = models.DateTimeField('Completada el', null=True, blank=True)
     motivo_cancelacion = models.TextField('Motivo de cancelación', blank=True)
+
+    incidencia = models.ForeignKey(
+        Incidencia, verbose_name='Incidencia de origen', on_delete=models.SET_NULL, null=True, blank=True,
+        related_name='tareas',
+    )
 
     creada_por = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name='tareas_creadas'
