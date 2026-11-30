@@ -48,7 +48,7 @@
       <dl class="detail-list">
         <div><dt>Fecha programada</dt><dd>{{ m.fecha_programada|date:'l d \d\e F \d\e Y'|capfirst }}</dd></div>
         <div><dt>Responsable interno</dt><dd>{% if m.responsable %}{{ m.responsable.get_full_name|default:m.responsable.username }}{% else %}Sin asignar{% endif %}</dd></div>
-        <div><dt>Proveedor o técnico</dt><dd>{{ m.proveedor|default:'—' }}</dd></div>
+        <div><dt>Proveedor o técnico</dt><dd>{% if m.proveedor_registrado %}<a class="op-link" href="{% url 'proveedores:detalle' m.proveedor_registrado.pk %}">{{ m.proveedor_registrado.nombre_visible }}</a>{% else %}{{ m.proveedor|default:'—' }}{% endif %}</dd></div>
         <div><dt>Presupuesto estimado</dt><dd>{{ plan.presupuesto|pesos|default:'—' }}</dd></div>
         {% if m.confirmada_por %}<div><dt>Confirmada por</dt><dd>{{ m.confirmada_por.get_full_name|default:m.confirmada_por.username }} · {{ m.confirmada_en|date:'d-m-Y H:i' }}</dd></div>{% endif %}
         {% if m.incidencia %}<div><dt>Incidencia relacionada</dt><dd><a class="op-link" href="{% url 'incidencias:detalle' m.incidencia.pk %}">{{ m.incidencia.codigo }} · {{ m.incidencia.titulo }}</a></dd></div>{% endif %}

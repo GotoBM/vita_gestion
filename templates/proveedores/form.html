@@ -1,0 +1,62 @@
+{% extends 'admin_vita/base_admin.html' %}
+{% block title %}{{ titulo }}{% endblock %}
+{% block breadcrumb %}<a href="{% url 'proveedores:lista' %}">Proveedores</a> / {{ titulo }}{% endblock %}
+{% block content %}
+{% if proveedor %}{% url 'proveedores:detalle' proveedor.pk as url_cancelar %}{% else %}{% url 'proveedores:lista' as url_cancelar %}{% endif %}
+<section class="page-heading">
+  <div>
+    <p class="eyebrow">PROVEEDORES</p>
+    <h1>{{ titulo }}</h1>
+    <p class="page-subtitle">Identificación, contacto, servicios que ofrece y comunidades donde trabaja.</p>
+  </div>
+  <a class="button-secondary" href="{{ url_cancelar }}">Cancelar</a>
+</section>
+
+<form method="post" class="community-form" novalidate>
+  {% csrf_token %}
+  {% if form.non_field_errors %}<div class="form-errors">{{ form.non_field_errors }}</div>{% endif %}
+  <section class="form-section">
+    <div class="form-section-heading"><h2>Identificación</h2><p>Datos legales del proveedor.</p></div>
+    <div class="form-grid">
+      {% for field in form %}{% if field.name == 'tipo' or field.name == 'rut' or field.name == 'nombre' or field.name == 'nombre_fantasia' %}
+      <div class="form-field">
+        <label for="{{ field.id_for_label }}">{{ field.label }}{% if field.field.required %} <span>*</span>{% endif %}</label>
+        {{ field }}{{ field.errors }}
+      </div>
+      {% endif %}{% endfor %}
+    </div>
+  </section>
+  <section class="form-section">
+    <div class="form-section-heading"><h2>Contacto</h2><p>Cómo comunicarse con el proveedor.</p></div>
+    <div class="form-grid">
+      {% for field in form %}{% if field.name == 'contacto' or field.name == 'correo' or field.name == 'telefono' or field.name == 'direccion' %}
+      <div class="form-field">
+        <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+        {{ field }}{{ field.errors }}
+      </div>
+      {% endif %}{% endfor %}
+    </div>
+  </section>
+  <section class="form-section">
+    <div class="form-section-heading"><h2>Servicios y comunidades</h2><p>Un proveedor puede ofrecer varios servicios y trabajar en varias comunidades.</p></div>
+    <div class="form-grid">
+      <div class="form-field">
+        <label>{{ form.categorias.label }} <span>*</span></label>
+        <div class="pv-checks">{{ form.categorias }}</div>{{ form.categorias.errors }}
+      </div>
+      <div class="form-field">
+        <label>{{ form.comunidades.label }}</label>
+        <div class="pv-checks">{{ form.comunidades }}</div>{{ form.comunidades.errors }}
+      </div>
+    </div>
+  </section>
+  <section class="form-section">
+    <div class="form-section-heading"><h2>{{ form.observaciones.label }}</h2><p>Solo visibles para la administración.</p></div>
+    <div class="form-field">{{ form.observaciones }}</div>
+  </section>
+  <div class="form-actions">
+    <a class="button-secondary" href="{{ url_cancelar }}">Cancelar</a>
+    <button class="button-primary" type="submit"><i class="bi bi-check2"></i> Guardar proveedor</button>
+  </div>
+</form>
+{% endblock %}

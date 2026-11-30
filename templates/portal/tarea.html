@@ -1,0 +1,53 @@
+{% extends 'portal/base.html' %}
+{% block title %}{{ t.titulo }}{% endblock %}
+{% block content %}
+<p class="portal-back"><a class="op-link" href="{% url 'portal:inicio' %}"><i class="bi bi-arrow-left"></i> Mis trabajos</a></p>
+<section class="page-heading">
+  <div>
+    <p class="eyebrow">TAREA {{ t.codigo }} · {{ t.get_categoria_display|upper }}</p>
+    <h1>{{ t.titulo }}</h1>
+    <p class="page-subtitle">{{ t.comunidad.nombre }} · {{ t.comunidad.direccion }}, {{ t.comunidad.comuna }}</p>
+  </div>
+  <span class="op-estado estado-{{ t.estado }}">{{ t.get_estado_display }}</span>
+</section>
+
+<div class="resident-detail-grid">
+  <div>
+    <section class="detail-panel">
+      <div class="panel-heading"><h2>Detalle</h2></div>
+      <dl class="detail-list">
+        <div><dt>Prioridad</dt><dd><span class="op-badge prioridad-{{ t.prioridad }}">{{ t.get_prioridad_display }}</span></dd></div>
+        <div><dt>Plazo</dt><dd>{{ t.fecha_limite|date:'d-m-Y'|default:'Sin plazo definido' }}</dd></div>
+        <div><dt>Qué hay que hacer</dt><dd>{{ t.descripcion|default:'Sin descripción'|linebreaksbr }}</dd></div>
+      </dl>
+    </section>
+    {% if t.abierta and t.estado != 'en_revision' %}
+    <section class="detail-panel">
+      <div class="panel-heading"><h2>Actualizar estado</h2></div>
+      <form method="post" action="{% url 'portal:tarea_estado' t.pk %}" class="op-estado-form">
+        {% csrf_token %}
+        <div class="form-field"><label for="id_estado">Estado</label>
+          <select name="estado" id="id_estado">{% for valor, nombre in estados %}<option value="{{ valor }}" {% if valor == t.estado %}selected{% endif %}>{{ nombre }}</option>{% endfor %}</select>
+        </div>
+        {% if t.requiere_revision %}<small class="op-muted">Al marcarla terminada, la administración revisará el trabajo antes de cerrarla.</small>{% endif %}
+        <div class="form-actions"><button class="button-primary" type="submit">Guardar</button></div>
+      </form>
+    </section>
+    {% elif t.estado == 'en_revision' %}
+    <div class="mt-aviso"><i class="bi bi-clipboard-check"></i><div>Marcaste esta tarea como terminada. La administración está revisando el trabajo.</div></div>
+    {% endif %}
+  </div>
+  <section class="detail-panel" id="comentarios">
+    <div class="panel-heading"><h2>Mensajes con la administración</h2></div>
+    {% for c in comentarios %}
+    <article class="op-comment"><header><strong>{% if c.autor_id == user.pk %}Tú{% else %}Administración{% endif %}</strong><small>{{ c.creado|date:'d-m-Y H:i' }}</small></header><p>{{ c.texto|linebreaksbr }}</p></article>
+    {% empty %}<p class="op-muted">Sin mensajes.</p>{% endfor %}
+    {% if t.estado != 'completada' %}
+    <form method="post" action="{% url 'portal:tarea_comentar' t.pk %}" class="op-comment-form">
+      {% csrf_token %}<div class="form-field">{{ comentario_form.texto }}</div>
+      <div class="form-actions"><button class="button-secondary" type="submit"><i class="bi bi-send"></i> Enviar</button></div>
+    </form>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

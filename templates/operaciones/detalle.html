@@ -24,7 +24,7 @@
       </div>
       <dl class="detail-list">
         <div><dt>Prioridad</dt><dd>{% include 'operaciones/_tarea_badges.html' %}</dd></div>
-        <div><dt>Responsable</dt><dd>{{ tarea.responsable_nombre }} <small class="op-muted">({{ tarea.get_tipo_responsable_display }})</small></dd></div>
+        <div><dt>Responsable</dt><dd>{% if tarea.proveedor %}<a class="op-link" href="{% url 'proveedores:detalle' tarea.proveedor.pk %}">{{ tarea.responsable_nombre }}</a>{% else %}{{ tarea.responsable_nombre }}{% endif %} <small class="op-muted">({{ tarea.get_tipo_responsable_display }})</small></dd></div>
         <div><dt>Fecha de inicio</dt><dd>{{ tarea.fecha_inicio|date:'d-m-Y'|default:'Sin definir' }}</dd></div>
         <div><dt>Fecha límite</dt><dd>{{ tarea.fecha_limite|date:'d-m-Y'|default:'Sin definir' }}</dd></div>
         {% if tarea.incidencia %}<div><dt>Incidencia de origen</dt><dd><a class="op-link" href="{% url 'incidencias:detalle' tarea.incidencia.pk %}">{{ tarea.incidencia.codigo }} · {{ tarea.incidencia.titulo }}</a></dd></div>{% endif %}

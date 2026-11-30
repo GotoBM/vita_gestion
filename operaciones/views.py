@@ -147,6 +147,7 @@ def crear(request):
             'responsable': mantencion.responsable_id,
             'tipo_responsable': 'interno' if mantencion.responsable_id or not mantencion.proveedor else 'externo',
             'proveedor_externo': mantencion.proveedor,
+            'proveedor': mantencion.proveedor_registrado_id,
             'fecha_limite': mantencion.fecha_programada.strftime('%Y-%m-%d'),
             'descripcion': f'Generada desde {mantencion.codigo} · {plan.instalacion}.\n\n{plan.descripcion}'.strip(),
         })
@@ -181,7 +182,7 @@ def crear(request):
 @login_required
 def detalle(request, pk):
     tarea = get_object_or_404(
-        Tarea.objects.select_related('comunidad', 'responsable', 'creada_por', 'incidencia', 'mantencion__plan'), pk=pk)
+        Tarea.objects.select_related('comunidad', 'responsable', 'creada_por', 'incidencia', 'mantencion__plan', 'proveedor'), pk=pk)
     return render(request, 'operaciones/detalle.html', {
         'tarea': tarea,
         'comentarios': tarea.comentarios.select_related('autor'),

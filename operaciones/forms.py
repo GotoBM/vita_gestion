@@ -2,6 +2,7 @@ from django import forms
 from django.contrib.auth import get_user_model
 
 from comunidades.models import Comunidad
+from proveedores.models import Proveedor
 from .models import ComentarioTarea, Tarea
 
 
@@ -10,7 +11,7 @@ class TareaForm(forms.ModelForm):
         model = Tarea
         fields = [
             'titulo', 'comunidad', 'categoria', 'prioridad',
-            'tipo_responsable', 'responsable', 'proveedor_externo',
+            'tipo_responsable', 'responsable', 'proveedor', 'proveedor_externo',
             'fecha_inicio', 'fecha_limite', 'requiere_revision', 'descripcion',
         ]
         widgets = {
@@ -32,6 +33,12 @@ class TareaForm(forms.ModelForm):
         )
         self.fields['responsable'].label_from_instance = lambda u: u.get_full_name() or u.username
 
+        proveedores = Proveedor.objects.filter(estado='activo')
+        if self.instance.pk and self.instance.proveedor_id:
+            proveedores = proveedores | Proveedor.objects.filter(pk=self.instance.proveedor_id)
+        self.fields['proveedor'].queryset = proveedores.distinct().order_by('nombre')
+        self.fields['proveedor_externo'].label = 'Otro proveedor (no registrado)'
+
     def clean(self):
         datos = super().clean()
         tipo = datos.get('tipo_responsable')
@@ -41,11 +48,15 @@ class TareaForm(forms.ModelForm):
             self.add_error('fecha_limite', 'La fecha límite no puede ser anterior a la de inicio.')
 
         if tipo == Tarea.TipoResponsable.EXTERNO:
-            if not datos.get('proveedor_externo', '').strip():
-                self.add_error('proveedor_externo', 'Indica el proveedor externo a cargo.')
+            proveedor = datos.get('proveedor')
+            if proveedor:
+                datos['proveedor_externo'] = proveedor.nombre_visible
+            elif not datos.get('proveedor_externo', '').strip():
+                self.add_error('proveedor', 'Elige un proveedor registrado o escribe el nombre de otro.')
             datos['responsable'] = None
         elif tipo == Tarea.TipoResponsable.INTERNO:
             datos['proveedor_externo'] = ''
+            datos['proveedor'] = None
         return datos
 
 

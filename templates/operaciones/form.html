@@ -44,7 +44,11 @@
         {{ form.responsable }}{{ form.responsable.errors }}
       </div>
       <div class="form-field" data-responsable="externo">
-        <label for="{{ form.proveedor_externo.id_for_label }}">{{ form.proveedor_externo.label }} <span>*</span></label>
+        <label for="{{ form.proveedor.id_for_label }}">{{ form.proveedor.label }}</label>
+        {{ form.proveedor }}{{ form.proveedor.errors }}
+      </div>
+      <div class="form-field" data-responsable="externo">
+        <label for="{{ form.proveedor_externo.id_for_label }}">{{ form.proveedor_externo.label }}</label>
         {{ form.proveedor_externo }}<small>{{ form.proveedor_externo.help_text }}</small>{{ form.proveedor_externo.errors }}
       </div>
     </div>

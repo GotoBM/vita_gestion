@@ -1,0 +1,195 @@
+{% extends 'admin_vita/base_admin.html' %}
+{% block title %}{{ p.nombre_visible }}{% endblock %}
+{% block breadcrumb %}<a href="{% url 'proveedores:lista' %}">Proveedores</a> / {{ p.nombre_visible }}{% endblock %}
+{% block content %}
+<section class="page-heading">
+  <div>
+    <p class="eyebrow">{{ p.get_tipo_display|upper }} · {{ p.rut_formateado }}</p>
+    <h1>{{ p.nombre_visible }}</h1>
+    <p class="page-subtitle">{% if p.nombre_fantasia %}{{ p.nombre }} · {% endif %}{% for c in p.categorias.all %}{{ c.nombre }}{% if not forloop.last %}, {% endif %}{% endfor %}</p>
+  </div>
+  <div class="inc-heading-actions">
+    <span class="community-state {% if p.activo %}is-active{% else %}is-inactive{% endif %}">{{ p.get_estado_display }}</span>
+    {% if perms.proveedores.change_proveedor %}<a class="button-secondary" href="{% url 'proveedores:editar' p.pk %}"><i class="bi bi-pencil"></i> Editar</a>{% endif %}
+  </div>
+</section>
+
+{% for message in messages %}<div class="vita-message{% if message.tags == 'error' %} is-error{% endif %}">{{ message }}</div>{% endfor %}
+{% if not p.activo %}<div class="mt-aviso"><i class="bi bi-slash-circle"></i><div><strong>Proveedor inactivo.</strong> {{ p.motivo_inactivo }} No aparece al asignar trabajos nuevos; su historial se conserva.</div></div>{% endif %}
+
+<section class="detail-stats">
+  <div class="stat-card"><span class="stat-label">Nota promedio</span><span class="detail-status">{% if nota %}{{ nota }} / 5{% else %}Sin evaluar{% endif %}</span></div>
+  <div class="stat-card"><span class="stat-label">Trabajos abiertos</span><span class="detail-status">{{ trabajos_abiertos }}</span></div>
+  <div class="stat-card"><span class="stat-label">Comunidades</span><span class="detail-status">{{ p.comunidades.all|length }}</span></div>
+  <div class="stat-card"><span class="stat-label">Documentos por revisar</span><span class="detail-status{% if docs_alerta %} pv-alerta{% endif %}">{{ docs_alerta }}</span></div>
+</section>
+
+<nav class="pv-tabs" aria-label="Secciones del proveedor">
+  {% for clave, nombre in pestanas %}<a href="?tab={{ clave }}" class="{% if pestana == clave %}is-current{% endif %}" {% if pestana == clave %}aria-current="page"{% endif %}>{{ nombre }}</a>{% endfor %}
+</nav>
+
+{% if pestana == 'general' %}
+<div class="resident-detail-grid">
+  <section class="detail-panel">
+    <div class="panel-heading"><h2>Contacto</h2></div>
+    <dl class="detail-list">
+      <div><dt>Persona de contacto</dt><dd>{{ p.contacto|default:'—' }}</dd></div>
+      <div><dt>Correo</dt><dd>{% if p.correo %}<a class="op-link" href="mailto:{{ p.correo }}">{{ p.correo }}</a>{% else %}—{% endif %}</dd></div>
+      <div><dt>Teléfono</dt><dd>{{ p.telefono|default:'—' }}</dd></div>
+      <div><dt>Dirección</dt><dd>{{ p.direccion|default:'—' }}</dd></div>
+      <div><dt>Observaciones internas</dt><dd>{{ p.observaciones|default:'Sin observaciones'|linebreaksbr }}</dd></div>
+    </dl>
+  </section>
+  <div>
+    {% if perms.proveedores.change_proveedor %}
+    <section class="detail-panel">
+      <div class="panel-heading"><h2>Acceso al portal</h2></div>
+      {% if p.usuario %}
+      <p class="op-muted">Usuario: <strong>{{ p.usuario.username }}</strong>. Puede ver y actualizar solo los trabajos asignados a este proveedor.</p>
+      <form method="post" action="{% url 'proveedores:quitar_acceso' p.pk %}" onsubmit="return confirm('¿Quitar el acceso al portal? La cuenta quedará desactivada.');">{% csrf_token %}<button class="button-secondary" type="submit"><i class="bi bi-person-x"></i> Quitar acceso</button></form>
+      {% elif p.activo %}
+      <p class="op-muted">Crea una cuenta para que el proveedor consulte sus trabajos, actualice estados y suba evidencias. No verá residentes, finanzas ni otros proveedores.</p>
+      <form method="post" action="{% url 'proveedores:crear_acceso' p.pk %}" class="op-estado-form" autocomplete="off">
+        {% csrf_token %}
+        <div class="form-field"><label for="id_usuario">{{ acceso_form.usuario.label }}</label>{{ acceso_form.usuario }}</div>
+        <div class="form-grid">
+          <div class="form-field"><label for="id_clave">{{ acceso_form.clave.label }}</label><input type="password" name="clave" id="id_clave" autocomplete="new-password" required></div>
+          <div class="form-field"><label for="id_clave2">{{ acceso_form.clave2.label }}</label><input type="password" name="clave2" id="id_clave2" autocomplete="new-password" required></div>
+        </div>
+        <div class="form-actions"><button class="button-secondary" type="submit"><i class="bi bi-person-plus"></i> Crear acceso</button></div>
+      </form>
+      {% else %}
+      <p class="op-muted">Reactiva el proveedor para darle acceso al portal.</p>
+      {% endif %}
+    </section>
+
+    <section class="detail-panel">
+      <div class="panel-heading"><h2>{% if p.activo %}Desactivar proveedor{% else %}Reactivar proveedor{% endif %}</h2></div>
+      <form method="post" action="{% url 'proveedores:cambiar_estado' p.pk %}" class="op-estado-form">
+        {% csrf_token %}
+        {% if p.activo %}
+        <div class="form-field"><label for="id_motivo">Motivo <span>*</span></label><input type="text" name="motivo" id="id_motivo" maxlength="250" required></div>
+        <p class="op-muted">Se conserva todo su historial de trabajos, documentos y evaluaciones.</p>
+        <div class="form-actions"><button class="button-secondary" type="submit">Desactivar</button></div>
+        {% else %}
+        <div class="form-actions"><button class="button-primary" type="submit">Reactivar</button></div>
+        {% endif %}
+      </form>
+    </section>
+    {% endif %}
+
+    <section class="detail-panel">
+      <div class="panel-heading"><h2>Historial</h2></div>
+      <ol class="op-timeline">
+        {% for h in historial %}<li><strong>{{ h.accion }}</strong><small>{% if h.usuario %}{{ h.usuario.get_full_name|default:h.usuario.username }}{% else %}Sistema{% endif %} · {{ h.creado|date:'d-m-Y H:i' }}</small></li>
+        {% empty %}<li><small>Sin movimientos.</small></li>{% endfor %}
+      </ol>
+    </section>
+  </div>
+</div>
+
+{% elif pestana == 'servicios' %}
+<div class="resident-detail-grid">
+  <section class="detail-panel">
+    <div class="panel-heading"><h2>Servicios que ofrece</h2></div>
+    <div class="pv-tags pv-tags-lg">{% for c in p.categorias.all %}<span>{{ c.nombre }}</span>{% empty %}<p class="op-muted">Sin servicios registrados.</p>{% endfor %}</div>
+  </section>
+  <section class="detail-panel">
+    <div class="panel-heading"><h2>Comunidades donde trabaja</h2></div>
+    {% for c in p.comunidades.all %}
+    <a class="inc-tarea" href="{% url 'comunidades:detalle' c.pk %}"><span><strong>{{ c.nombre }}</strong><small>{{ c.direccion }}, {{ c.comuna }}</small></span><span class="community-state {% if c.estado == 'activa' %}is-active{% else %}is-inactive{% endif %}">{{ c.get_estado_display }}</span></a>
+    {% empty %}<p class="op-muted">No está asignado a ninguna comunidad.</p>{% endfor %}
+  </section>
+</div>
+
+{% elif pestana == 'trabajos' %}
+<div class="resident-detail-grid">
+  <section class="detail-panel">
+    <div class="panel-heading"><h2>Tareas</h2><span class="result-count">{{ tareas|length }}</span></div>
+    {% for t in tareas %}
+    <a class="inc-tarea" href="{% url 'operaciones:detalle' t.pk %}">
+      <span><strong>{{ t.codigo }} · {{ t.titulo }}</strong><small>{{ t.comunidad.nombre }}{% if t.incidencia %} · desde {{ t.incidencia.codigo }}{% endif %}{% if t.fecha_limite %} · vence {{ t.fecha_limite|date:'d-m-Y' }}{% endif %}</small></span>
+      <span class="op-estado estado-{{ t.estado }}">{{ t.get_estado_display }}</span>
+    </a>
+    {% empty %}<p class="op-muted">Sin tareas asignadas.</p>{% endfor %}
+  </section>
+  <section class="detail-panel">
+    <div class="panel-heading"><h2>Mantenciones</h2><span class="result-count">{{ mantenciones|length }}</span></div>
+    {% for m in mantenciones %}
+    <a class="inc-tarea" href="{% url 'mantenciones:detalle' m.pk %}">
+      <span><strong>{{ m.fecha_programada|date:'d-m-Y' }} · {{ m.plan.nombre }}</strong><small>{{ m.plan.comunidad.nombre }} · {{ m.codigo }}</small></span>
+      <span class="op-estado mt-estado-{{ m.estado_visible.0 }}">{{ m.estado_visible.1 }}</span>
+    </a>
+    {% empty %}<p class="op-muted">Sin mantenciones asignadas.</p>{% endfor %}
+  </section>
+</div>
+
+{% elif pestana == 'documentos' %}
+<div class="resident-detail-grid">
+  <section class="detail-panel">
+    <div class="panel-heading"><h2>Documentos</h2><span class="result-count">{{ documentos|length }}</span></div>
+    {% for d in documentos %}
+    <a class="mt-doc" href="{% url 'proveedores:documento' p.pk d.pk %}" target="_blank" rel="noopener">
+      <i class="bi bi-file-earmark-text"></i>
+      <span><strong>{{ d.get_tipo_display }} · {{ d.descripcion }}</strong>
+        <small>Subido el {{ d.creado|date:'d-m-Y' }}{% if d.vence %} · vence {{ d.vence|date:'d-m-Y' }}{% endif %}</small></span>
+      {% if d.estado_vencimiento == 'vencido' %}<span class="op-badge op-atrasada">Vencido</span>{% elif d.estado_vencimiento == 'por_vencer' %}<span class="op-badge prioridad-alta">Por vencer</span>{% elif d.estado_vencimiento == 'vigente' %}<span class="op-badge prioridad-media">Vigente</span>{% endif %}
+    </a>
+    {% empty %}<p class="op-muted">Sin documentos. Sube contratos, cotizaciones, certificados o documentos tributarios.</p>{% endfor %}
+  </section>
+  {% if perms.proveedores.change_proveedor %}
+  <section class="detail-panel">
+    <div class="panel-heading"><h2>Subir documento</h2></div>
+    <form method="post" enctype="multipart/form-data" action="{% url 'proveedores:subir_documento' p.pk %}" class="op-estado-form">
+      {% csrf_token %}
+      <div class="form-grid">
+        {% for field in documento_form %}
+        <div class="form-field{% if field.name == 'archivo' or field.name == 'descripcion' %} field-wide{% endif %}">
+          <label for="{{ field.id_for_label }}">{{ field.label }}{% if field.field.required %} <span>*</span>{% endif %}</label>{{ field }}
+        </div>
+        {% endfor %}
+      </div>
+      <small class="op-muted">PDF o imagen de hasta 5 MB. Los documentos son privados.</small>
+      <div class="form-actions"><button class="button-secondary" type="submit"><i class="bi bi-upload"></i> Subir</button></div>
+    </form>
+  </section>
+  {% endif %}
+</div>
+
+{% elif pestana == 'evaluacion' %}
+<div class="resident-detail-grid">
+  <section class="detail-panel">
+    <div class="panel-heading"><h2>Resumen</h2></div>
+    <dl class="detail-list">
+      <div><dt>Cumplimiento promedio</dt><dd>{% if promedios.cumplimiento %}{{ promedios.cumplimiento|floatformat:1 }} / 5{% else %}—{% endif %}</dd></div>
+      <div><dt>Calidad promedio</dt><dd>{% if promedios.calidad %}{{ promedios.calidad|floatformat:1 }} / 5{% else %}—{% endif %}</dd></div>
+      <div><dt>Evaluaciones</dt><dd>{{ evaluaciones|length }}</dd></div>
+    </dl>
+    {% if perms.proveedores.add_evaluacionproveedor %}
+    <form method="post" action="{% url 'proveedores:evaluar' p.pk %}" class="op-estado-form pv-evaluar">
+      {% csrf_token %}
+      <h3>Nueva evaluación</h3>
+      {% for field in evaluacion_form %}
+      <div class="form-field">
+        <label{% if field.name != 'cumplimiento' and field.name != 'calidad' %} for="{{ field.id_for_label }}"{% endif %}>{{ field.label }}</label>
+        {% if field.name == 'cumplimiento' or field.name == 'calidad' %}<div class="pv-escala">{{ field }}</div>{% else %}{{ field }}{% endif %}
+      </div>
+      {% endfor %}
+      <div class="form-actions"><button class="button-primary" type="submit">Guardar evaluación</button></div>
+    </form>
+    {% endif %}
+  </section>
+  <section class="detail-panel">
+    <div class="panel-heading"><h2>Historial de evaluaciones</h2></div>
+    {% for e in evaluaciones %}
+    <article class="op-comment">
+      <header><strong>Cumplimiento {{ e.cumplimiento }}/5 · Calidad {{ e.calidad }}/5</strong><small>{{ e.creada|date:'d-m-Y' }}</small></header>
+      {% if e.trabajo %}<p><em>{{ e.trabajo }}</em></p>{% endif %}
+      {% if e.observaciones %}<p>{{ e.observaciones|linebreaksbr }}</p>{% endif %}
+      <p class="op-muted">{% if e.evaluador %}{{ e.evaluador.get_full_name|default:e.evaluador.username }}{% else %}Usuario eliminado{% endif %}</p>
+    </article>
+    {% empty %}<p class="op-muted">Todavía no hay evaluaciones.</p>{% endfor %}
+  </section>
+</div>
+{% endif %}
+{% endblock %}

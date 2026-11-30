@@ -1,0 +1,73 @@
+{% extends 'admin_vita/base_admin.html' %}
+{% block title %}Proveedores{% endblock %}
+{% block breadcrumb %}Proveedores{% endblock %}
+{% block content %}
+<section class="page-heading">
+  <div>
+    <p class="eyebrow">DIRECTORIO</p>
+    <h1>Proveedores</h1>
+    <p class="page-subtitle">Empresas y personas que prestan servicios a las comunidades: contacto, documentos, trabajos y evaluación.</p>
+  </div>
+  {% if perms.proveedores.add_proveedor %}
+  <a class="button-primary" href="{% url 'proveedores:crear' %}"><i class="bi bi-plus-lg"></i> Nuevo proveedor</a>
+  {% endif %}
+</section>
+
+{% for message in messages %}<div class="vita-message{% if message.tags == 'error' %} is-error{% endif %}">{{ message }}</div>{% endfor %}
+
+<div class="community-toolbar">
+  <form method="get" class="community-filters">
+    <input type="search" name="q" value="{{ q }}" placeholder="Buscar nombre, RUT o contacto" aria-label="Buscar proveedores">
+    <select name="categoria" aria-label="Servicio">
+      <option value="">Todos los servicios</option>
+      {% for c in categorias %}<option value="{{ c.pk }}" {% if categoria_id == c.pk %}selected{% endif %}>{{ c.nombre }}</option>{% endfor %}
+    </select>
+    <select name="comunidad" aria-label="Comunidad">
+      <option value="">Todas las comunidades</option>
+      {% for c in comunidades %}<option value="{{ c.pk }}" {% if comunidad_id == c.pk %}selected{% endif %}>{{ c.nombre }}</option>{% endfor %}
+    </select>
+    <select name="estado" aria-label="Estado">
+      <option value="activo" {% if estado == 'activo' %}selected{% endif %}>Activos</option>
+      <option value="inactivo" {% if estado == 'inactivo' %}selected{% endif %}>Inactivos</option>
+      <option value="todos" {% if estado == 'todos' %}selected{% endif %}>Todos</option>
+    </select>
+    <button class="button-secondary" type="submit"><i class="bi bi-search"></i> Buscar</button>
+    {% if q or categoria_id or comunidad_id or estado != 'activo' %}<a class="text-link" href="{% url 'proveedores:lista' %}">Limpiar</a>{% endif %}
+  </form>
+  <span class="result-count">{{ total }} proveedor{{ total|pluralize:"es" }}</span>
+</div>
+
+<div class="community-grid">
+  {% for p in proveedores %}
+  <article class="community-card pv-card{% if not p.activo %} is-off{% endif %}">
+    <div class="community-card-top">
+      <span class="community-symbol">{% if p.tipo == 'empresa' %}<i class="bi bi-briefcase"></i>{% else %}<i class="bi bi-person-badge"></i>{% endif %}</span>
+      <span class="community-state {% if p.activo %}is-active{% else %}is-inactive{% endif %}">{{ p.get_estado_display }}</span>
+    </div>
+    <h2><a class="pv-card-link" href="{% url 'proveedores:detalle' p.pk %}">{{ p.nombre_visible }}</a></h2>
+    <p class="community-address">{{ p.rut_formateado }}{% if p.contacto %} · {{ p.contacto }}{% endif %}<br>{% if p.telefono %}<i class="bi bi-telephone"></i> {{ p.telefono }}{% endif %}</p>
+    <div class="pv-tags">{% for c in p.categorias.all|slice:":3" %}<span>{{ c.nombre }}</span>{% endfor %}{% if p.categorias.all|length > 3 %}<span>+{{ p.categorias.all|length|add:"-3" }}</span>{% endif %}</div>
+    <div class="community-meta">
+      <span><strong>{% if p.nota_media %}{{ p.nota_media }}{% else %}—{% endif %}</strong> nota</span>
+      <span><strong>{{ p.trabajos_abiertos }}</strong> tareas abiertas</span>
+      <span><strong>{{ p.num_comunidades }}</strong> comunidades</span>
+    </div>
+  </article>
+  {% empty %}
+  <div class="community-empty">
+    <i class="bi bi-briefcase"></i>
+    <h2>No hay proveedores para mostrar</h2>
+    <p>{% if q or categoria_id or comunidad_id %}Prueba con otros filtros.{% else %}Registra a las empresas y técnicos que trabajan en tus comunidades.{% endif %}</p>
+    {% if perms.proveedores.add_proveedor %}<a class="button-primary" href="{% url 'proveedores:crear' %}">Registrar proveedor</a>{% endif %}
+  </div>
+  {% endfor %}
+</div>
+
+{% if page_obj.has_other_pages %}
+<nav class="community-pagination" aria-label="Paginación de proveedores">
+  {% if page_obj.has_previous %}<a href="?{{ filtros_qs }}&page={{ page_obj.previous_page_number }}"><i class="bi bi-chevron-left"></i> Anterior</a>{% else %}<span class="disabled"><i class="bi bi-chevron-left"></i> Anterior</span>{% endif %}
+  <span class="pagination-info">Página {{ page_obj.number }} de {{ page_obj.paginator.num_pages }}</span>
+  {% if page_obj.has_next %}<a href="?{{ filtros_qs }}&page={{ page_obj.next_page_number }}">Siguiente <i class="bi bi-chevron-right"></i></a>{% else %}<span class="disabled">Siguiente <i class="bi bi-chevron-right"></i></span>{% endif %}
+</nav>
+{% endif %}
+{% endblock %}

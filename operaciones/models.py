@@ -5,6 +5,7 @@ from django.utils import timezone
 from comunidades.models import Comunidad
 from incidencias.models import Incidencia
 from mantenciones.models import Mantencion
+from proveedores.models import Proveedor
 
 
 class Tarea(models.Model):
@@ -51,6 +52,10 @@ class Tarea(models.Model):
     responsable = models.ForeignKey(
         settings.AUTH_USER_MODEL, verbose_name='Responsable interno', on_delete=models.SET_NULL,
         null=True, blank=True, related_name='tareas_asignadas',
+    )
+    proveedor = models.ForeignKey(
+        Proveedor, verbose_name='Proveedor registrado', on_delete=models.PROTECT, null=True, blank=True,
+        related_name='tareas',
     )
     proveedor_externo = models.CharField(
         'Proveedor externo', max_length=150, blank=True,
@@ -105,6 +110,8 @@ class Tarea(models.Model):
     @property
     def responsable_nombre(self):
         if self.tipo_responsable == self.TipoResponsable.EXTERNO:
+            if self.proveedor_id:
+                return self.proveedor.nombre_visible
             return self.proveedor_externo or 'Proveedor sin nombre'
         if self.responsable:
             return self.responsable.get_full_name() or self.responsable.username

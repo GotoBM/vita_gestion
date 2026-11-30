@@ -45,7 +45,7 @@
   <section class="form-section">
     <div class="form-section-heading"><h2>Quién y cuánto</h2><p>Responsable, proveedor y presupuesto. Nada se compromete con el proveedor sin confirmación.</p></div>
     <div class="form-grid">
-      {% for field in form %}{% if field.name == 'responsable' or field.name == 'proveedor' or field.name == 'presupuesto' %}
+      {% for field in form %}{% if field.name == 'responsable' or field.name == 'proveedor_registrado' or field.name == 'proveedor' or field.name == 'presupuesto' %}
       <div class="form-field">
         <label for="{{ field.id_for_label }}">{{ field.label }}</label>
         {{ field }}{{ field.errors }}

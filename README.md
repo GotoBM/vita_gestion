@@ -151,6 +151,26 @@ Rutas: `/gestion/mantenciones/` (`?vista=calendario`), `/gestion/mantenciones/pl
 
 Pendiente: vínculo con el módulo Proveedores y categorías configurables.
 
+## Módulo Proveedores (incorporado)
+
+Directorio en tarjetas (filtros por servicio, comunidad y estado) y ficha con pestañas **General**, **Servicios y comunidades**, **Trabajos**, **Documentos** y **Evaluación**.
+
+- Empresa o persona natural, con **RUT validado** (dígito verificador) y único; contacto, dirección, servicios y comunidades.
+- **Categorías configurables** desde `/admin/` (se cargan 12 iniciales: ascensores, gasfitería, seguridad, etc.).
+- **Documentos privados** (contratos, cotizaciones, certificados, tributarios) con fecha de vencimiento y aviso de *vencido* / *por vencer* (30 días).
+- **Evaluación** de cumplimiento y calidad (1 a 5) con observaciones e historial; nota promedio en la tarjeta y la ficha.
+- **Desactivar** exige motivo, conserva todo el historial, oculta al proveedor al asignar trabajos nuevos y bloquea su acceso al portal.
+- Las tareas y mantenciones pueden asignarse a un **proveedor registrado** (o seguir usando un nombre libre).
+
+### Portal del proveedor (`/portal/`)
+
+Desde la ficha, la administración crea una cuenta para el proveedor (sin permisos de gestión). Al iniciar sesión, el proveedor:
+
+- Ve **solo** sus tareas y mantenciones confirmadas (las fechas "por confirmar" no se muestran).
+- Marca tareas en proceso o terminadas (si requieren revisión, quedan "En revisión"), y escribe mensajes a la administración.
+- Inicia mantenciones, informa la ejecución (queda siempre "En revisión" para la administración) y sube fotos y certificados.
+- No puede entrar al panel, al admin de Django, a residentes, a otras comunidades ni a trabajos de otros proveedores: `proveedores.middleware.PortalProveedorMiddleware` lo mantiene dentro del portal.
+
 ## Inicio de sesión
 
 Todo el sitio usa el login propio en `/login/`. El admin de Django (`/admin/`) sigue disponible para usuarios *staff*.

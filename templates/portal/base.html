@@ -1,0 +1,26 @@
+{% load static %}<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Mis trabajos{% endblock %} | Portal de proveedores · Vita Gestión</title>
+  <link rel="stylesheet" href="{% static 'vendor/bootstrap-icons/bootstrap-icons.css' %}">
+  <link rel="stylesheet" href="{% static 'css/admin_vita.css' %}">
+</head>
+<body class="vita-admin portal">
+  <header class="portal-top">
+    <a class="portal-brand" href="{% url 'portal:inicio' %}">
+      <span class="brand-mark"><i class="bi bi-buildings"></i></span>
+      <span><strong>Vita</strong> <small>Portal de proveedores</small></span>
+    </a>
+    <div class="portal-user">
+      <span><i class="bi bi-briefcase"></i> {{ proveedor.nombre_visible }}</span>
+      <form method="post" action="{% url 'salir' %}">{% csrf_token %}<button type="submit" class="button-secondary"><i class="bi bi-box-arrow-right"></i> Salir</button></form>
+    </div>
+  </header>
+  <main class="portal-main">
+    {% for message in messages %}<div class="vita-message{% if message.tags == 'error' %} is-error{% endif %}">{{ message }}</div>{% endfor %}
+    {% block content %}{% endblock %}
+  </main>
+</body>
+</html>

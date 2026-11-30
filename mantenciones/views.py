@@ -191,7 +191,7 @@ def plan_crear(request):
             confirmada = not plan.requiere_autorizacion or request.user.has_perm(PERMISO_CONFIRMAR)
             primera = Mantencion.objects.create(
                 plan=plan, fecha_programada=plan.fecha_inicio, responsable=plan.responsable,
-                proveedor=plan.proveedor, incidencia=incidencia,
+                proveedor=plan.proveedor, proveedor_registrado=plan.proveedor_registrado, incidencia=incidencia,
                 estado=E.PROGRAMADA if confirmada else E.POR_CONFIRMAR,
                 confirmada_por=request.user if confirmada else None,
                 confirmada_en=timezone.now() if confirmada else None,
@@ -251,7 +251,7 @@ def plan_generar(request, pk):
 @login_required
 def detalle(request, pk):
     m = get_object_or_404(Mantencion.objects.select_related(
-        'plan__comunidad', 'responsable', 'confirmada_por', 'incidencia'), pk=pk)
+        'plan__comunidad', 'responsable', 'confirmada_por', 'incidencia', 'proveedor_registrado'), pk=pk)
     archivos = list(m.archivos.select_related('subido_por'))
     return render(request, 'mantenciones/detalle.html', {
         'm': m, 'plan': m.plan,

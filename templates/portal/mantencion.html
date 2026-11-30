@@ -1,0 +1,73 @@
+{% extends 'portal/base.html' %}
+{% block title %}{{ plan.nombre }}{% endblock %}
+{% block content %}
+<p class="portal-back"><a class="op-link" href="{% url 'portal:inicio' %}"><i class="bi bi-arrow-left"></i> Mis trabajos</a></p>
+<section class="page-heading">
+  <div>
+    <p class="eyebrow">MANTENCIÓN {{ m.codigo }} · {{ plan.get_categoria_display|upper }}</p>
+    <h1>{{ plan.nombre }}</h1>
+    <p class="page-subtitle">{{ plan.comunidad.nombre }} · {{ plan.comunidad.direccion }}, {{ plan.comunidad.comuna }} · {{ plan.instalacion }}</p>
+  </div>
+  <span class="op-estado mt-estado-{{ m.estado_visible.0 }}">{{ m.estado_visible.1 }}</span>
+</section>
+
+<div class="resident-detail-grid">
+  <div>
+    <section class="detail-panel">
+      <div class="panel-heading"><h2>Detalle</h2></div>
+      <dl class="detail-list">
+        <div><dt>Fecha programada</dt><dd>{{ m.fecha_programada|date:'l d \d\e F \d\e Y'|capfirst }}</dd></div>
+        <div><dt>Trabajo a realizar</dt><dd>{{ plan.descripcion|default:'Sin descripción'|linebreaksbr }}</dd></div>
+        {% if m.fecha_ejecucion %}<div><dt>Ejecución registrada</dt><dd>{{ m.fecha_ejecucion|date:'d-m-Y' }}{% if m.tecnico %} · {{ m.tecnico }}{% endif %}<br>{{ m.observaciones|linebreaksbr }}</dd></div>{% endif %}
+      </dl>
+    </section>
+
+    {% if m.estado == 'programada' %}
+    <section class="detail-panel">
+      <div class="panel-heading"><h2>Comenzar</h2></div>
+      <form method="post" action="{% url 'portal:mantencion_iniciar' m.pk %}">{% csrf_token %}<button class="button-primary" type="submit"><i class="bi bi-play-fill"></i> Iniciar trabajo</button></form>
+    </section>
+    {% endif %}
+    {% if m.estado == 'programada' or m.estado == 'en_ejecucion' %}
+    <section class="detail-panel">
+      <div class="panel-heading"><h2>Informar trabajo realizado</h2></div>
+      <form method="post" action="{% url 'portal:mantencion_ejecucion' m.pk %}" class="op-estado-form">
+        {% csrf_token %}
+        <div class="form-grid">
+          {% for field in ejecucion_form %}
+          <div class="form-field{% if field.name == 'observaciones' %} field-wide{% endif %}">
+            <label for="{{ field.id_for_label }}">{{ field.label }}{% if field.field.required %} <span>*</span>{% endif %}</label>{{ field }}
+          </div>
+          {% endfor %}
+        </div>
+        <small class="op-muted">La administración revisará el informe antes de cerrar la mantención.</small>
+        <div class="form-actions"><button class="button-primary" type="submit">Enviar informe</button></div>
+      </form>
+    </section>
+    {% elif m.estado == 'en_revision' %}
+    <div class="mt-aviso"><i class="bi bi-clipboard-check"></i><div>Informe enviado. La administración lo está revisando.</div></div>
+    {% endif %}
+  </div>
+
+  <section class="detail-panel" id="archivos">
+    <div class="panel-heading"><h2>Evidencias y certificados</h2></div>
+    {% for a in archivos %}
+    <a class="mt-doc" href="{% url 'portal:mantencion_archivo' m.pk a.pk %}" target="_blank" rel="noopener">
+      <i class="bi {% if a.es_imagen %}bi-image{% else %}bi-file-earmark-pdf{% endif %}"></i>
+      <span><strong>{{ a.get_tipo_display }}{% if a.descripcion %} · {{ a.descripcion }}{% endif %}</strong><small>{{ a.creado|date:'d-m-Y H:i' }}</small></span>
+    </a>
+    {% empty %}<p class="op-muted">Aún no envías evidencias.</p>{% endfor %}
+    {% if m.estado != 'completada' %}
+    <form method="post" enctype="multipart/form-data" action="{% url 'portal:mantencion_archivos' m.pk %}" class="inc-upload">
+      {% csrf_token %}
+      <div class="form-grid">
+        <div class="form-field"><label for="id_tipo">Tipo</label>{{ archivos_form.tipo }}</div>
+        <div class="form-field"><label for="id_descripcion">Descripción (opcional)</label>{{ archivos_form.descripcion }}</div>
+        <div class="form-field field-wide"><label for="id_archivos">Archivos</label>{{ archivos_form.archivos }}<small>Fotos JPG, PNG o WEBP y certificados PDF; hasta 6 archivos de 5 MB.</small></div>
+      </div>
+      <div class="form-actions"><button class="button-secondary" type="submit"><i class="bi bi-upload"></i> Enviar</button></div>
+    </form>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

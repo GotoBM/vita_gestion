@@ -9,6 +9,7 @@ from django.utils import timezone
 
 from comunidades.models import Comunidad
 from incidencias.models import Incidencia, almacenamiento_privado
+from proveedores.models import Proveedor
 
 # Cuánto hacia adelante se proponen fechas futuras para revisión del administrador.
 HORIZONTE_DIAS = 90
@@ -68,7 +69,10 @@ class PlanMantencion(models.Model):
     responsable = models.ForeignKey(
         settings.AUTH_USER_MODEL, verbose_name='Responsable interno', on_delete=models.SET_NULL,
         null=True, blank=True, related_name='planes_mantencion')
-    proveedor = models.CharField('Proveedor o técnico habitual', max_length=150, blank=True)
+    proveedor_registrado = models.ForeignKey(
+        Proveedor, verbose_name='Proveedor registrado', on_delete=models.PROTECT, null=True, blank=True,
+        related_name='planes_mantencion')
+    proveedor = models.CharField('Otro proveedor o técnico (no registrado)', max_length=150, blank=True)
     presupuesto = models.DecimalField('Presupuesto estimado (CLP)', max_digits=12, decimal_places=0, null=True, blank=True)
     requiere_autorizacion = models.BooleanField(
         'Requiere autorización del presupuesto', default=False,
@@ -117,7 +121,8 @@ class PlanMantencion(models.Model):
         while fecha and fecha <= hasta:
             if fecha >= timezone.localdate():  # no se proponen fechas pasadas
                 m = Mantencion.objects.create(plan=self, fecha_programada=fecha, estado=Mantencion.Estado.POR_CONFIRMAR,
-                                              proveedor=self.proveedor, responsable=self.responsable)
+                                              proveedor=self.proveedor, proveedor_registrado=self.proveedor_registrado,
+                                              responsable=self.responsable)
                 HistorialMantencion.objects.create(
                     mantencion=m, usuario=usuario, accion='Fecha propuesta automáticamente; pendiente de confirmación')
                 creadas.append(m)
@@ -144,6 +149,9 @@ class Mantencion(models.Model):
     responsable = models.ForeignKey(
         settings.AUTH_USER_MODEL, verbose_name='Responsable interno', on_delete=models.SET_NULL,
         null=True, blank=True, related_name='mantenciones_asignadas')
+    proveedor_registrado = models.ForeignKey(
+        Proveedor, verbose_name='Proveedor registrado', on_delete=models.PROTECT, null=True, blank=True,
+        related_name='mantenciones')
     proveedor = models.CharField('Proveedor o técnico', max_length=150, blank=True)
     incidencia = models.ForeignKey(
         Incidencia, verbose_name='Incidencia relacionada', on_delete=models.SET_NULL, null=True, blank=True,

@@ -1,0 +1,40 @@
+{% extends 'portal/base.html' %}
+{% block content %}
+<section class="page-heading">
+  <div>
+    <p class="eyebrow">MIS TRABAJOS</p>
+    <h1>Hola, {{ proveedor.contacto|default:proveedor.nombre_visible }}</h1>
+    <p class="page-subtitle">Aquí están los trabajos asignados a {{ proveedor.nombre_visible }}. Actualiza su estado y envía evidencias cuando termines.</p>
+  </div>
+</section>
+
+<div class="resident-detail-grid portal-grid">
+  <section class="detail-panel">
+    <div class="panel-heading"><h2>Tareas pendientes</h2><span class="result-count">{{ tareas_pendientes|length }}</span></div>
+    {% for t in tareas_pendientes %}
+    <a class="inc-tarea" href="{% url 'portal:tarea' t.pk %}">
+      <span><strong>{{ t.titulo }}</strong><small>{{ t.comunidad.nombre }}{% if t.fecha_limite %} · plazo {{ t.fecha_limite|date:'d-m-Y' }}{% endif %}{% if t.atrasada %} · <b class="pv-alerta">atrasada</b>{% endif %}</small></span>
+      <span class="op-estado estado-{{ t.estado }}">{{ t.get_estado_display }}</span>
+    </a>
+    {% empty %}<p class="op-muted">No tienes tareas pendientes.</p>{% endfor %}
+  </section>
+
+  <section class="detail-panel">
+    <div class="panel-heading"><h2>Mantenciones</h2><span class="result-count">{{ mant_pendientes|length }}</span></div>
+    {% for m in mant_pendientes %}
+    <a class="inc-tarea" href="{% url 'portal:mantencion' m.pk %}">
+      <span><strong>{{ m.fecha_programada|date:'d-m-Y' }} · {{ m.plan.nombre }}</strong><small>{{ m.plan.comunidad.nombre }} · {{ m.plan.instalacion }}</small></span>
+      <span class="op-estado mt-estado-{{ m.estado_visible.0 }}">{{ m.estado_visible.1 }}</span>
+    </a>
+    {% empty %}<p class="op-muted">No tienes mantenciones programadas.</p>{% endfor %}
+  </section>
+</div>
+
+{% if tareas_completadas or mant_completadas %}
+<section class="detail-panel portal-hechos">
+  <div class="panel-heading"><h2>Completados recientemente</h2></div>
+  {% for t in tareas_completadas %}<a class="inc-tarea" href="{% url 'portal:tarea' t.pk %}"><span><strong>{{ t.titulo }}</strong><small>{{ t.comunidad.nombre }}</small></span><span class="op-estado estado-completada">Completada</span></a>{% endfor %}
+  {% for m in mant_completadas %}<a class="inc-tarea" href="{% url 'portal:mantencion' m.pk %}"><span><strong>{{ m.plan.nombre }}</strong><small>{{ m.plan.comunidad.nombre }} · {{ m.fecha_ejecucion|date:'d-m-Y' }}</small></span><span class="op-estado mt-estado-completada">Completada</span></a>{% endfor %}
+</section>
+{% endif %}
+{% endblock %}

@@ -3,12 +3,27 @@ from django.contrib.auth import get_user_model
 from django.utils import timezone
 
 from comunidades.models import Comunidad
+from proveedores.models import Proveedor
 from incidencias.forms import CampoMultiplesFotos
 from .models import ArchivoMantencion, Mantencion, PlanMantencion
 
 
 def nombre_usuario(usuario):
     return usuario.get_full_name() or usuario.username
+
+
+def proveedores_activos(actual_id=None):
+    qs = Proveedor.objects.filter(estado='activo')
+    if actual_id:
+        qs = qs | Proveedor.objects.filter(pk=actual_id)
+    return qs.distinct().order_by('nombre')
+
+
+def completar_proveedor(datos):
+    """Si se elige un proveedor registrado, su nombre llena el campo de texto."""
+    if datos.get('proveedor_registrado'):
+        datos['proveedor'] = datos['proveedor_registrado'].nombre_visible
+    return datos
 
 
 def usuarios_activos():
@@ -21,7 +36,7 @@ class PlanForm(forms.ModelForm):
         fields = [
             'nombre', 'comunidad', 'instalacion', 'categoria', 'tipo', 'descripcion',
             'frecuencia', 'intervalo_meses', 'fecha_inicio', 'dias_aviso',
-            'responsable', 'proveedor', 'presupuesto', 'requiere_autorizacion', 'activo',
+            'responsable', 'proveedor_registrado', 'proveedor', 'presupuesto', 'requiere_autorizacion', 'activo',
         ]
         widgets = {
             'fecha_inicio': forms.DateInput(attrs={'type': 'date'}, format='%Y-%m-%d'),
@@ -41,9 +56,10 @@ class PlanForm(forms.ModelForm):
         self.fields['comunidad'].queryset = comunidades.distinct().order_by('nombre')
         self.fields['responsable'].queryset = usuarios_activos()
         self.fields['responsable'].label_from_instance = nombre_usuario
+        self.fields['proveedor_registrado'].queryset = proveedores_activos(self.instance.proveedor_registrado_id)
 
     def clean(self):
-        datos = super().clean()
+        datos = completar_proveedor(super().clean())
         if datos.get('frecuencia') == PlanMantencion.Frecuencia.PERSONALIZADA:
             meses = datos.get('intervalo_meses')
             if not meses or not 1 <= meses <= 60:
@@ -61,13 +77,18 @@ class MantencionForm(forms.ModelForm):
 
     class Meta:
         model = Mantencion
-        fields = ['fecha_programada', 'responsable', 'proveedor']
+        fields = ['fecha_programada', 'responsable', 'proveedor_registrado', 'proveedor']
         widgets = {'fecha_programada': forms.DateInput(attrs={'type': 'date'}, format='%Y-%m-%d')}
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields['responsable'].queryset = usuarios_activos()
         self.fields['responsable'].label_from_instance = nombre_usuario
+        self.fields['proveedor_registrado'].queryset = proveedores_activos(self.instance.proveedor_registrado_id)
+        self.fields['proveedor'].label = 'Otro proveedor (no registrado)'
+
+    def clean(self):
+        return completar_proveedor(super().clean())
 
 
 class EjecucionForm(forms.ModelForm):

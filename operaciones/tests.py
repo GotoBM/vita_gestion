@@ -67,7 +67,7 @@ class CrudTests(BaseOperaciones):
     def test_externo_exige_proveedor_y_limpia_responsable(self):
         r = self.client.post(reverse('operaciones:crear'), self.datos_formulario(tipo_responsable='externo'))
         self.assertEqual(r.status_code, 200)
-        self.assertContains(r, 'Indica el proveedor externo')
+        self.assertContains(r, 'Elige un proveedor registrado')
         self.client.post(reverse('operaciones:crear'), self.datos_formulario(
             tipo_responsable='externo', proveedor_externo='Bombas SpA'))
         tarea = Tarea.objects.get()

@@ -500,3 +500,44 @@ a.activity-item:hover strong,a.upcoming-item:hover strong{color:var(--forest);te
 .stats-grid.dashboard-stats{grid-template-columns:repeat(3,minmax(0,1fr))}
 @media(min-width:1500px){.stats-grid.dashboard-stats{grid-template-columns:repeat(6,minmax(0,1fr))}}
 @media(max-width:650px){.stats-grid.dashboard-stats{grid-template-columns:1fr 1fr}}
+
+/* ===== Proveedores ===== */
+.pv-card{display:flex;flex-direction:column}
+.pv-card.is-off{opacity:.7}
+.pv-card h2 a.pv-card-link{color:inherit;text-decoration:none}
+.pv-card h2 a.pv-card-link:hover{color:var(--forest);text-decoration:underline}
+.pv-card .community-meta{margin-top:auto;gap:16px}
+.pv-tags{display:flex;flex-wrap:wrap;gap:5px;margin:8px 0}
+.pv-tags span{font-size:10px;background:#edf1e9;color:#4f6448;padding:3px 8px;border-radius:20px}
+.pv-tags-lg span{font-size:12px;padding:6px 12px}
+.pv-checks ul,.pv-checks div{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:4px 12px;max-height:240px;overflow:auto;border:1px solid var(--line);border-radius:9px;padding:10px 12px;background:#fff}
+.pv-checks label{display:flex;align-items:center;gap:7px;font-weight:400!important;font-size:12px;cursor:pointer}
+.pv-checks input{width:auto!important;min-height:0!important}
+.pv-tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin:4px 0 18px;overflow-x:auto}
+.pv-tabs a{padding:10px 14px;font-size:13px;color:var(--muted);text-decoration:none;border-bottom:2px solid transparent;white-space:nowrap}
+.pv-tabs a:hover{color:var(--forest)}
+.pv-tabs a.is-current{color:var(--forest);border-bottom-color:var(--forest);font-weight:600}
+.pv-alerta{color:#a64e3e!important}
+.pv-evaluar{margin-top:16px;padding-top:14px;border-top:1px solid #efefeb}
+.pv-evaluar h3{font-size:14px;margin:0}
+.pv-escala div,.pv-escala ul{display:flex;gap:6px;list-style:none;margin:0;padding:0}
+.pv-escala label{display:inline-flex;align-items:center;justify-content:center;width:38px;height:34px;border:1px solid var(--line);border-radius:8px;cursor:pointer;font-weight:600!important;position:relative;background:#fff}
+.pv-escala input{position:absolute;opacity:0;pointer-events:none}
+.pv-escala label:has(input:checked){background:var(--forest);color:#fff;border-color:var(--forest)}
+.pv-escala label:has(input:focus-visible){outline:2px solid var(--sage);outline-offset:2px}
+.mt-doc .op-badge{margin-left:auto}
+
+/* ===== Portal de proveedores ===== */
+body.portal{background:var(--page)}
+.portal-top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 28px;background:#fff;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.portal-brand{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--charcoal)}
+.portal-brand strong{font:400 20px 'DM Serif Display',Georgia,serif}
+.portal-brand small{color:var(--muted);font-size:12px}
+.portal-user{display:flex;align-items:center;gap:12px;font-size:13px;color:#454b43}
+.portal-user form{margin:0}
+.portal-user .button-secondary{border:1px solid var(--line);background:#fff;padding:7px 12px;border-radius:8px;cursor:pointer;font-size:12px}
+.portal-main{max-width:1100px;margin:0 auto;padding:28px 24px 50px}
+.portal-grid{align-items:start}
+.portal-hechos{margin-top:18px}
+.portal-back{margin:0 0 6px;font-size:13px}
+@media(max-width:760px){.portal-top{padding:12px 16px}.portal-main{padding:20px 16px 40px}}

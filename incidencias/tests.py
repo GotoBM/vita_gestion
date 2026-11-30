@@ -73,7 +73,8 @@ class CrearTests(BaseIncidencias):
         self.assertTrue(all(f.tipo == 'antes' for f in inc.fotos.all()))
         self.assertTrue(HistorialIncidencia.objects.filter(incidencia=inc, accion__contains='2 fotografías').exists())
         # el nombre original del archivo no se conserva
-        self.assertNotIn('a.png', inc.fotos.first().archivo.name)
+        nombre = inc.fotos.first().archivo.name.rsplit('/', 1)[-1]
+        self.assertRegex(nombre, r'^[0-9a-f]{32}\.png$')  # nombre aleatorio, no el original
 
     def test_responsable_deja_asignada(self):
         self.client.post(reverse('incidencias:crear'), self.datos(responsable=self.conserje.pk))
