@@ -9,7 +9,7 @@ El *alcance* (qué comunidades ve cada persona) no depende del grupo sino del
 perfil: ver `accesos/alcance.py`.
 """
 
-APPS_GESTION = ['comunidades', 'residentes', 'operaciones', 'incidencias', 'mantenciones', 'proveedores']
+APPS_GESTION = ['comunidades', 'residentes', 'operaciones', 'incidencias', 'mantenciones', 'proveedores', 'documentos']
 
 ADMIN_GENERAL = 'admin_general'
 ADMIN_COMUNIDAD = 'admin_comunidad'
@@ -27,9 +27,9 @@ ROLES = {
     },
     ADMIN_COMUNIDAD: {
         'nombre': 'Administrador de comunidad',
-        'descripcion': 'Gestiona por completo sus comunidades asignadas: residentes, tareas, incidencias y mantenciones; confirma y valida.',
+        'descripcion': 'Gestiona por completo sus comunidades asignadas: residentes, tareas, incidencias, mantenciones y documentos; confirma, valida y aprueba.',
         'global': False,
-        'apps_completas': ['residentes', 'operaciones', 'incidencias', 'mantenciones'],
+        'apps_completas': ['residentes', 'operaciones', 'incidencias', 'mantenciones', 'documentos'],
         'permisos': [
             'comunidades.view_comunidad', 'comunidades.change_comunidad',
             'comunidades.view_unidad', 'comunidades.add_unidad', 'comunidades.change_unidad',
@@ -39,7 +39,7 @@ ROLES = {
     },
     ADMINISTRATIVO: {
         'nombre': 'Personal administrativo',
-        'descripcion': 'Registra y actualiza información de sus comunidades. No confirma mantenciones ni valida cierres.',
+        'descripcion': 'Registra y actualiza información de sus comunidades. No confirma mantenciones, no valida cierres ni aprueba documentos.',
         'global': False,
         'apps_completas': [],
         'permisos': [
@@ -51,6 +51,7 @@ ROLES = {
             'mantenciones.view_planmantencion', 'mantenciones.add_planmantencion', 'mantenciones.change_planmantencion',
             'mantenciones.view_mantencion', 'mantenciones.change_mantencion',
             'proveedores.view_proveedor', 'proveedores.view_documentoproveedor', 'proveedores.view_evaluacionproveedor',
+            'documentos.view_documento', 'documentos.add_documento', 'documentos.change_documento',
         ],
     },
     OPERATIVO: {

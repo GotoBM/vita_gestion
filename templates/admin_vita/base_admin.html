@@ -145,14 +145,16 @@
             </a>
             {% endif %}
 
+            {% if perms.documentos.view_documento %}
             <a
                 class="nav-link {% if admin_section == 'documentos' %}active{% endif %}"
-                href="{% url 'servicios:admin_module' 'documentos' %}">
+                href="{% url 'documentos:lista' %}">
 
                 <i class="bi bi-folder2"></i>
                 <span>Documentos</span>
 
             </a>
+            {% endif %}
 
             <a
                 class="nav-link {% if admin_section == 'comunicaciones' %}active{% endif %}"

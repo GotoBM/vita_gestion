@@ -1,0 +1,120 @@
+{% extends 'admin_vita/base_admin.html' %}
+{% block title %}Documentos{% endblock %}
+{% block breadcrumb %}Documentos{% endblock %}
+{% block content %}
+<section class="page-heading">
+  <div>
+    <p class="eyebrow">BIBLIOTECA DOCUMENTAL</p>
+    <h1>Documentos</h1>
+    <p class="page-subtitle">Reglamentos, actas, contratos, certificados y otros archivos de cada comunidad, con versiones, vigencia y aprobación.</p>
+  </div>
+  {% if perms.documentos.add_documento %}
+  <a class="button-primary" href="{% url 'documentos:subir' %}{% if carpeta %}?comunidad={{ carpeta }}{% endif %}"><i class="bi bi-upload"></i> Subir documentos</a>
+  {% endif %}
+</section>
+
+{% for message in messages %}<div class="vita-message{% if message.tags == 'error' %} is-error{% endif %}">{{ message }}</div>{% endfor %}
+
+<section class="stats-grid" aria-label="Indicadores de documentos">
+  <a class="stat-card op-stat" href="?estado=vigente{% if carpeta %}&comunidad={{ carpeta }}{% endif %}">
+    <div class="stat-top"><span class="stat-label">Vigentes</span><span class="stat-icon sage"><i class="bi bi-file-earmark-check"></i></span></div>
+    <strong class="stat-value">{{ indicadores.vigentes }}</strong><p class="stat-detail">Disponibles para consulta</p>
+  </a>
+  <a class="stat-card op-stat" href="?estado=pendiente{% if carpeta %}&comunidad={{ carpeta }}{% endif %}">
+    <div class="stat-top"><span class="stat-label">Por aprobar</span><span class="stat-icon neutral"><i class="bi bi-hourglass-split"></i></span></div>
+    <strong class="stat-value">{{ indicadores.pendientes }}</strong><p class="stat-detail">Legales, financieros y comunicaciones</p>
+  </a>
+  <a class="stat-card op-stat" href="?alerta=por_vencer{% if carpeta %}&comunidad={{ carpeta }}{% endif %}">
+    <div class="stat-top"><span class="stat-label">Por vencer</span><span class="stat-icon olive"><i class="bi bi-calendar-event"></i></span></div>
+    <strong class="stat-value">{{ indicadores.por_vencer }}</strong><p class="stat-detail">Dentro del plazo de aviso</p>
+  </a>
+  <a class="stat-card op-stat" href="?alerta=vencido{% if carpeta %}&comunidad={{ carpeta }}{% endif %}">
+    <div class="stat-top"><span class="stat-label">Vencidos</span><span class="stat-icon terracotta"><i class="bi bi-exclamation-triangle"></i></span></div>
+    <strong class="stat-value">{{ indicadores.vencidos }}</strong><p class="stat-detail">Requieren renovación o revisión</p>
+  </a>
+</section>
+
+<div class="doc-layout">
+  <nav class="doc-carpetas" aria-label="Carpetas">
+    <a class="{% if not carpeta %}is-active{% endif %}" href="?{{ filtros_carpeta_qs }}"><i class="bi bi-archive"></i><span>Todos</span></a>
+    {% for c in carpetas %}
+    <a class="{% if carpeta == c.valor %}is-active{% endif %}" href="?comunidad={{ c.valor }}{% if filtros_carpeta_qs %}&{{ filtros_carpeta_qs }}{% endif %}">
+      <i class="bi {{ c.icono }}"></i><span>{{ c.nombre }}</span><small>{{ c.total }}</small>
+    </a>
+    {% endfor %}
+  </nav>
+
+  <div class="doc-contenido">
+    <div class="doc-categorias" role="list">
+      <a role="listitem" class="doc-chip{% if not categoria %} is-active{% endif %}" href="?{% if carpeta %}comunidad={{ carpeta }}&{% endif %}{% if q %}q={{ q|urlencode }}{% endif %}">Todas</a>
+      {% for valor, nombre, n in categorias %}
+      <a role="listitem" class="doc-chip{% if categoria == valor %} is-active{% endif %}" href="?categoria={{ valor }}{% if carpeta %}&comunidad={{ carpeta }}{% endif %}{% if q %}&q={{ q|urlencode }}{% endif %}">{{ nombre }} <small>{{ n }}</small></a>
+      {% endfor %}
+    </div>
+
+    <div class="community-toolbar">
+      <form method="get" class="community-filters">
+        {% if carpeta %}<input type="hidden" name="comunidad" value="{{ carpeta }}">{% endif %}
+        {% if categoria %}<input type="hidden" name="categoria" value="{{ categoria }}">{% endif %}
+        <input type="search" name="q" value="{{ q }}" placeholder="Buscar por nombre, etiqueta o descripción" aria-label="Buscar documentos">
+        <select name="estado" aria-label="Estado">
+          <option value="">Activos (sin archivados)</option>
+          {% for valor, nombre in estados %}<option value="{{ valor }}" {% if estado == valor %}selected{% endif %}>{{ nombre }}</option>{% endfor %}
+        </select>
+        <select name="alerta" aria-label="Vencimiento">
+          <option value="">Cualquier vigencia</option>
+          <option value="por_vencer" {% if alerta == 'por_vencer' %}selected{% endif %}>Por vencer</option>
+          <option value="vencido" {% if alerta == 'vencido' %}selected{% endif %}>Vencidos</option>
+        </select>
+        <button class="button-secondary" type="submit"><i class="bi bi-search"></i> Filtrar</button>
+        {% if hay_filtros %}<a class="text-link" href="{% url 'documentos:lista' %}">Limpiar</a>{% endif %}
+      </form>
+      <span class="result-count">{{ total }} documento{{ total|pluralize }}</span>
+    </div>
+
+    {% if documentos %}
+    <div class="table-wrap op-table-wrap">
+      <table class="vita-table">
+        <thead><tr><th>Documento</th><th>Carpeta</th><th>Categoría</th><th>Versión</th><th>Vigencia</th><th>Estado</th></tr></thead>
+        <tbody>
+          {% for d in documentos %}{% with v=d.version_actual %}
+          <tr>
+            <td>
+              <a class="doc-nombre" href="{% url 'documentos:detalle' d.pk %}">
+                <i class="bi {{ v.icono|default:'bi-file-earmark' }}"></i>
+                <span><strong>{{ d.nombre }}</strong><small>{{ d.codigo }}{% if v %} · {{ v.extension|upper }} · {{ v.tamano|filesizeformat }}{% endif %}{% for e in d.lista_etiquetas %} · #{{ e }}{% endfor %}</small></span>
+              </a>
+            </td>
+            <td>{{ d.comunidad.nombre|default:'Biblioteca general' }}</td>
+            <td>{{ d.get_categoria_display }}</td>
+            <td>v{{ v.numero|default:'—' }}<br><small>{{ d.actualizado|date:'d-m-Y' }}</small></td>
+            <td>
+              {% if d.vence %}
+              <span class="doc-vence{% if d.estado_vencimiento %} is-{{ d.estado_vencimiento }}{% endif %}">{{ d.vence|date:'d-m-Y' }}</span>
+              {% if d.estado_vencimiento == 'vencido' %}<br><small>Vencido</small>{% elif d.estado_vencimiento == 'por_vencer' %}<br><small>En {{ d.dias_para_vencer }} día{{ d.dias_para_vencer|pluralize }}</small>{% endif %}
+              {% else %}<span class="op-muted">Sin vencimiento</span>{% endif %}
+            </td>
+            <td><span class="op-estado doc-estado-{{ d.estado }}">{{ d.get_estado_display }}</span></td>
+          </tr>
+          {% endwith %}{% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% if page_obj.has_other_pages %}
+    <nav class="community-pagination" aria-label="Paginación de documentos">
+      {% if page_obj.has_previous %}<a href="?{{ filtros_qs }}&page={{ page_obj.previous_page_number }}"><i class="bi bi-chevron-left"></i> Anterior</a>{% else %}<span class="disabled"><i class="bi bi-chevron-left"></i> Anterior</span>{% endif %}
+      <span class="pagination-info">Página {{ page_obj.number }} de {{ page_obj.paginator.num_pages }}</span>
+      {% if page_obj.has_next %}<a href="?{{ filtros_qs }}&page={{ page_obj.next_page_number }}">Siguiente <i class="bi bi-chevron-right"></i></a>{% else %}<span class="disabled">Siguiente <i class="bi bi-chevron-right"></i></span>{% endif %}
+    </nav>
+    {% endif %}
+    {% else %}
+    <div class="community-empty">
+      <i class="bi bi-folder2-open"></i>
+      <h2>No hay documentos para mostrar</h2>
+      <p>{% if hay_filtros %}Prueba con otra carpeta, categoría o búsqueda.{% else %}Sube reglamentos, actas, contratos o certificados para tenerlos ordenados por comunidad.{% endif %}</p>
+      {% if perms.documentos.add_documento %}<a class="button-primary" href="{% url 'documentos:subir' %}{% if carpeta %}?comunidad={{ carpeta }}{% endif %}">Subir documentos</a>{% endif %}
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

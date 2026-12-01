@@ -1,0 +1,88 @@
+{% extends 'admin_vita/base_admin.html' %}
+{% block title %}{{ titulo }}{% endblock %}
+{% block breadcrumb %}<a href="{% url 'documentos:lista' %}">Documentos</a> / {% if doc %}<a href="{% url 'documentos:detalle' doc.pk %}">{{ doc.codigo }}</a> / {% endif %}{{ titulo }}{% endblock %}
+{% block content %}
+<section class="page-heading">
+  <div>
+    <p class="eyebrow">{% if doc %}{{ doc.codigo }}{% else %}BIBLIOTECA DOCUMENTAL{% endif %}</p>
+    <h1>{{ titulo }}</h1>
+    <p class="page-subtitle">{% if doc %}Cambia los datos del documento. Para reemplazar el archivo, sube una nueva versión desde la ficha.{% else %}Puedes subir varios archivos a la vez: comparten carpeta, categoría y vigencia.{% endif %}</p>
+  </div>
+  <a class="button-secondary" href="{% if doc %}{% url 'documentos:detalle' doc.pk %}{% else %}{% url 'documentos:lista' %}{% endif %}">Volver</a>
+</section>
+
+<form method="post" enctype="multipart/form-data" class="community-form" novalidate>
+  {% csrf_token %}
+  {% if form.non_field_errors %}<div class="form-errors">{{ form.non_field_errors }}</div>{% endif %}
+
+  {% if form.archivos %}
+  <section class="form-section">
+    <div class="form-section-heading"><h2>Archivos</h2><p>{{ form.archivos.help_text }}</p></div>
+    <label class="doc-drop" for="{{ form.archivos.id_for_label }}">
+      <i class="bi bi-cloud-arrow-up"></i>
+      <strong>Elige o arrastra los archivos</strong>
+      <small id="doc-seleccion">Ningún archivo seleccionado</small>
+      {{ form.archivos }}
+    </label>
+    {{ form.archivos.errors }}
+  </section>
+  {% endif %}
+
+  <section class="form-section">
+    <div class="form-section-heading"><h2>Ubicación y clasificación</h2></div>
+    <div class="form-grid">
+      {% for field in form %}{% if field.name == 'comunidad' or field.name == 'categoria' or field.name == 'nombre' or field.name == 'etiquetas' %}
+      <div class="form-field">
+        <label for="{{ field.id_for_label }}">{{ field.label }}{% if field.field.required %} <span>*</span>{% endif %}</label>
+        {{ field }}
+        {% if field.help_text %}<small>{{ field.help_text }}</small>{% endif %}
+        {{ field.errors }}
+      </div>
+      {% endif %}{% endfor %}
+      <div class="form-field field-wide">
+        <label for="{{ form.descripcion.id_for_label }}">{{ form.descripcion.label }}</label>{{ form.descripcion }}{{ form.descripcion.errors }}
+      </div>
+    </div>
+    <div class="mt-aviso doc-aviso-aprobacion" id="aviso-aprobacion" hidden>
+      <i class="bi bi-shield-check"></i>
+      <div>{% if puede_aprobar_global %}Esta categoría requiere aprobación. Como tienes permiso para aprobar, quedará vigente al guardar y se registrará tu aprobación.{% else %}Esta categoría requiere aprobación: quedará <strong>pendiente</strong> hasta que un administrador la revise.{% endif %}</div>
+    </div>
+  </section>
+
+  <section class="form-section">
+    <div class="form-section-heading"><h2>Vigencia y acceso</h2><p>Con fecha de vencimiento, el documento aparece en las alertas cuando entra en el plazo de aviso.</p></div>
+    <div class="form-grid">
+      {% for field in form %}{% if field.name == 'vence' or field.name == 'aviso_dias' or field.name == 'responsable' or field.name == 'visibilidad' %}
+      <div class="form-field">
+        <label for="{{ field.id_for_label }}">{{ field.label }}{% if field.field.required %} <span>*</span>{% endif %}</label>
+        {{ field }}
+        {% if field.help_text %}<small>{{ field.help_text }}</small>{% endif %}
+        {{ field.errors }}
+      </div>
+      {% endif %}{% endfor %}
+    </div>
+  </section>
+
+  <div class="form-actions"><button class="button-primary" type="submit"><i class="bi bi-check2"></i> {% if doc %}Guardar cambios{% else %}Subir{% endif %}</button></div>
+</form>
+
+<script>
+  (function () {
+    const conAprobacion = [{% for c in categorias_aprobacion %}'{{ c }}',{% endfor %}];
+    const categoria = document.getElementById('id_categoria');
+    const aviso = document.getElementById('aviso-aprobacion');
+    function revisar() { aviso.hidden = !conAprobacion.includes(categoria.value); }
+    categoria.addEventListener('change', revisar);
+    revisar();
+
+    const archivos = document.getElementById('id_archivos');
+    const seleccion = document.getElementById('doc-seleccion');
+    if (archivos && seleccion) {
+      archivos.addEventListener('change', function () {
+        const nombres = Array.from(archivos.files).map(function (f) { return f.name; });
+        seleccion.textContent = nombres.length ? nombres.join(', ') : 'Ningún archivo seleccionado';
+      });
+    }
+  })();
+</script>
+{% endblock %}

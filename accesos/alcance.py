@@ -139,6 +139,13 @@ def mantenciones_de(usuario):
                     'mantenciones.view_mantencion')
 
 
+def documentos_de(usuario):
+    from documentos.models import Documento
+    # La biblioteca general (sin comunidad) la ve todo el personal con permiso de documentos.
+    return visibles(usuario, Documento.objects.all(), 'comunidad', ('responsable', 'creado_por'),
+                    'documentos.view_documento', extra=Q(comunidad__isnull=True))
+
+
 def limitar_unidades(form, usuario, campo='unidad'):
     if campo in form.fields and not es_global(usuario):
         form.fields[campo].queryset = form.fields[campo].queryset.filter(comunidad__pk__in=ids_comunidades(usuario))

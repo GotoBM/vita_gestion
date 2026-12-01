@@ -1,0 +1,147 @@
+{% extends 'admin_vita/base_admin.html' %}
+{% block title %}{{ doc.codigo }} · {{ doc.nombre }}{% endblock %}
+{% block breadcrumb %}<a href="{% url 'documentos:lista' %}">Documentos</a> / {{ doc.codigo }}{% endblock %}
+{% block content %}
+<section class="page-heading">
+  <div>
+    <p class="eyebrow">{{ doc.codigo }} · {{ doc.get_categoria_display|upper }}</p>
+    <h1>{{ doc.nombre }}</h1>
+    <p class="page-subtitle">
+      {% if doc.comunidad %}<a class="op-link" href="{% url 'documentos:lista' %}?comunidad={{ doc.comunidad.pk }}">{{ doc.comunidad.nombre }}</a>{% else %}<a class="op-link" href="{% url 'documentos:lista' %}?comunidad=general">Biblioteca general</a>{% endif %}
+      {% for e in doc.lista_etiquetas %} · <a class="op-link" href="{% url 'documentos:lista' %}?q={{ e|urlencode }}">#{{ e }}</a>{% endfor %}
+    </p>
+  </div>
+  <div class="inc-heading-actions">
+    {% if actual %}<a class="button-secondary" href="{% url 'documentos:archivo' doc.pk actual.pk %}?descargar=1"><i class="bi bi-download"></i> Descargar</a>{% endif %}
+    {% if puede_modificar %}<a class="button-secondary" href="{% url 'documentos:editar' doc.pk %}"><i class="bi bi-pencil"></i> Editar datos</a>{% endif %}
+  </div>
+</section>
+
+{% for message in messages %}<div class="vita-message{% if message.tags == 'error' %} is-error{% endif %}">{{ message }}</div>{% endfor %}
+
+{% if doc.estado == 'pendiente' %}
+<div class="mt-aviso">
+  <i class="bi bi-hourglass-split"></i>
+  <div><strong>Pendiente de aprobación.</strong> Los documentos {{ doc.get_categoria_display|lower }} deben ser revisados por un administrador antes de quedar vigentes.</div>
+  {% if puede_aprobar %}
+  <div class="mt-revision-actions">
+    <form method="post" action="{% url 'documentos:aprobar' doc.pk %}">{% csrf_token %}<button class="button-primary" type="submit"><i class="bi bi-check2"></i> Aprobar</button></form>
+    <form method="post" action="{% url 'documentos:rechazar' doc.pk %}" class="doc-rechazo">{% csrf_token %}
+      <input type="text" name="motivo" maxlength="300" placeholder="Motivo del rechazo" aria-label="Motivo del rechazo" required>
+      <button class="button-secondary" type="submit">Rechazar</button>
+    </form>
+  </div>
+  {% endif %}
+</div>
+{% elif doc.estado == 'rechazado' %}
+<div class="mt-aviso is-error">
+  <i class="bi bi-x-octagon"></i>
+  <div><strong>Rechazado.</strong> {{ doc.motivo_rechazo }}{% if puede_modificar %} Sube una versión corregida para volver a enviarlo a aprobación.{% endif %}</div>
+</div>
+{% elif doc.estado == 'archivado' %}
+<div class="mt-aviso">
+  <i class="bi bi-archive"></i>
+  <div><strong>Archivado.</strong> Se conserva con su historial, pero no aparece en la biblioteca ni genera alertas.</div>
+</div>
+{% elif doc.estado_vencimiento == 'vencido' %}
+<div class="mt-aviso is-error">
+  <i class="bi bi-exclamation-triangle"></i>
+  <div><strong>Vencido el {{ doc.vence|date:'d-m-Y' }}.</strong> Sube la versión renovada o actualiza su vigencia.</div>
+</div>
+{% elif doc.estado_vencimiento == 'por_vencer' %}
+<div class="mt-aviso">
+  <i class="bi bi-calendar-event"></i>
+  <div><strong>Vence en {{ doc.dias_para_vencer }} día{{ doc.dias_para_vencer|pluralize }}</strong> ({{ doc.vence|date:'d-m-Y' }}).</div>
+</div>
+{% endif %}
+
+<div class="resident-detail-grid">
+  <div>
+    <section class="detail-panel doc-preview">
+      <div class="panel-heading"><h2>Vista previa</h2>{% if actual %}<span class="result-count">v{{ actual.numero }} · {{ actual.nombre_original }}</span>{% endif %}</div>
+      {% if actual.es_pdf %}
+      <iframe src="{% url 'documentos:archivo' doc.pk actual.pk %}" title="Vista previa de {{ doc.nombre }}" loading="lazy"></iframe>
+      {% elif actual.es_imagen %}
+      <a href="{% url 'documentos:archivo' doc.pk actual.pk %}" target="_blank" rel="noopener"><img src="{% url 'documentos:archivo' doc.pk actual.pk %}" alt="{{ doc.nombre }}"></a>
+      {% elif actual %}
+      <div class="doc-sin-preview">
+        <i class="bi {{ actual.icono }}"></i>
+        <p>Los archivos {{ actual.extension|upper }} no se pueden previsualizar en el navegador.</p>
+        <a class="button-secondary" href="{% url 'documentos:archivo' doc.pk actual.pk %}?descargar=1"><i class="bi bi-download"></i> Descargar ({{ actual.tamano|filesizeformat }})</a>
+      </div>
+      {% else %}
+      <p class="op-muted">Este documento no tiene archivo.</p>
+      {% endif %}
+    </section>
+
+    <section class="detail-panel">
+      <div class="panel-heading"><h2>Versiones</h2><span class="result-count">{{ versiones|length }}</span></div>
+      <ol class="doc-versiones">
+        {% for v in versiones %}
+        <li{% if forloop.first %} class="is-actual"{% endif %}>
+          <i class="bi {{ v.icono }}"></i>
+          <span>
+            <strong>Versión {{ v.numero }}{% if forloop.first %} · actual{% endif %}</strong>
+            <small>{{ v.creado|date:'d-m-Y H:i' }}{% if v.subida_por %} · {{ v.subida_por.get_full_name|default:v.subida_por.username }}{% endif %} · {{ v.tamano|filesizeformat }}</small>
+            {% if v.nota %}<small>{{ v.nota }}</small>{% endif %}
+          </span>
+          <span class="doc-version-acciones">
+            <a class="text-link" href="{% url 'documentos:archivo' doc.pk v.pk %}?descargar=1" aria-label="Descargar versión {{ v.numero }}"><i class="bi bi-download"></i></a>
+            {% if v.previsualizable %}<a class="text-link" href="{% url 'documentos:archivo' doc.pk v.pk %}" target="_blank" rel="noopener" aria-label="Abrir versión {{ v.numero }}"><i class="bi bi-box-arrow-up-right"></i></a>{% endif %}
+            {% if puede_modificar and not forloop.first and doc.estado != 'archivado' %}
+            <form method="post" action="{% url 'documentos:restaurar' doc.pk v.pk %}">{% csrf_token %}<button class="text-link" type="submit">Restaurar</button></form>
+            {% endif %}
+          </span>
+        </li>
+        {% endfor %}
+      </ol>
+
+      {% if puede_modificar and doc.estado != 'archivado' %}
+      <form method="post" enctype="multipart/form-data" action="{% url 'documentos:nueva_version' doc.pk %}" class="inc-upload">
+        {% csrf_token %}
+        <div class="form-grid">
+          <div class="form-field"><label for="id_archivo">Nueva versión</label>{{ version_form.archivo }}<small>PDF, DOCX, XLSX, JPG o PNG, hasta 10 MB.</small></div>
+          <div class="form-field"><label for="id_nota">Qué cambió (opcional)</label>{{ version_form.nota }}</div>
+        </div>
+        {% if doc.requiere_aprobacion and not puede_aprobar %}<small class="op-muted">La nueva versión quedará pendiente de aprobación.</small>{% endif %}
+        <div class="form-actions"><button class="button-secondary" type="submit"><i class="bi bi-upload"></i> Subir versión</button></div>
+      </form>
+      {% endif %}
+    </section>
+  </div>
+
+  <div>
+    <section class="detail-panel">
+      <div class="panel-heading"><h2>Datos</h2><span class="op-estado doc-estado-{{ doc.estado }}">{{ doc.get_estado_display }}</span></div>
+      <dl class="detail-list">
+        <div><dt>Categoría</dt><dd>{{ doc.get_categoria_display }}{% if doc.requiere_aprobacion %} <small class="op-muted">(requiere aprobación)</small>{% endif %}</dd></div>
+        <div><dt>Vigente hasta</dt><dd>{% if doc.vence %}{{ doc.vence|date:'d-m-Y' }} <small class="op-muted">· aviso {{ doc.aviso_dias }} días antes</small>{% else %}Sin vencimiento{% endif %}</dd></div>
+        <div><dt>Responsable</dt><dd>{% if doc.responsable %}{{ doc.responsable.get_full_name|default:doc.responsable.username }}{% else %}—{% endif %}</dd></div>
+        <div><dt>Quién puede verlo</dt><dd>{{ doc.get_visibilidad_display }}</dd></div>
+        <div><dt>Subido por</dt><dd>{% if doc.creado_por %}{{ doc.creado_por.get_full_name|default:doc.creado_por.username }}{% else %}—{% endif %} · {{ doc.creado|date:'d-m-Y' }}</dd></div>
+        {% if doc.aprobado_por %}<div><dt>Aprobado por</dt><dd>{{ doc.aprobado_por.get_full_name|default:doc.aprobado_por.username }} · {{ doc.aprobado_en|date:'d-m-Y H:i' }}</dd></div>{% endif %}
+        {% if doc.descripcion %}<div><dt>Descripción</dt><dd>{{ doc.descripcion|linebreaksbr }}</dd></div>{% endif %}
+      </dl>
+    </section>
+
+    {% if puede_modificar %}
+    <section class="detail-panel">
+      <div class="panel-heading"><h2>{% if doc.estado == 'archivado' %}Reactivar{% else %}Archivar{% endif %}</h2></div>
+      <p class="op-muted">{% if doc.estado == 'archivado' %}Vuelve a mostrarlo en la biblioteca.{% else %}Los documentos no se borran: al archivarlo se oculta de la biblioteca y conserva sus versiones e historial.{% endif %}</p>
+      <form method="post" action="{% url 'documentos:archivar' doc.pk %}">{% csrf_token %}<button class="button-secondary" type="submit"><i class="bi bi-archive"></i> {% if doc.estado == 'archivado' %}Reactivar{% else %}Archivar{% endif %}</button></form>
+    </section>
+    {% endif %}
+
+    <section class="detail-panel">
+      <div class="panel-heading"><h2>Historial</h2></div>
+      <ol class="op-timeline">
+        {% for h in historial %}
+        <li><strong>{{ h.accion }}</strong><small>{% if h.usuario %}{{ h.usuario.get_full_name|default:h.usuario.username }}{% else %}Sistema{% endif %} · {{ h.creado|date:'d-m-Y H:i' }}</small></li>
+        {% empty %}
+        <li><small>Sin movimientos registrados.</small></li>
+        {% endfor %}
+      </ol>
+    </section>
+  </div>
+</div>
+{% endblock %}

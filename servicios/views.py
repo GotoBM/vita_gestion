@@ -280,8 +280,9 @@ def dashboard_vita(request):
     """Panel principal con indicadores conectados a la base de datos."""
 
     from accesos.alcance import (
-        comunidades_de, incidencias_de, mantenciones_de, residentes_de, tareas_de, unidades_de,
+        comunidades_de, documentos_de, incidencias_de, mantenciones_de, residentes_de, tareas_de, unidades_de,
     )
+    from documentos.models import Documento
     u = request.user
 
     comunidades_activas = comunidades_de(u).filter(
@@ -354,6 +355,19 @@ def dashboard_vita(request):
         }
         for m in proximas_mant.order_by('fecha_programada')[:6]
     ]
+    # Documentos vencidos o dentro de su plazo de aviso (alertas de vigencia).
+    if u.has_perm('documentos.view_documento'):
+        docs = documentos_de(u).exclude(estado=Documento.Estado.ARCHIVADO).filter(
+            vence__isnull=False, vence__lte=hoy + timedelta(days=365)).select_related('comunidad').order_by('vence')
+        agenda += [
+            {
+                'fecha': d.vence, 'title': f'{d.codigo} · {d.nombre}',
+                'community': f"{d.comunidad.nombre if d.comunidad else 'Biblioteca general'} · "
+                             + ('venció' if d.estado_vencimiento == 'vencido' else 'vence') + f' {d.vence:%d-%m-%Y}',
+                'url': reverse('documentos:detalle', args=[d.pk]),
+            }
+            for d in docs if d.estado_vencimiento
+        ][:6]
     agenda.sort(key=lambda a: a['fecha'])
 
     context = {
