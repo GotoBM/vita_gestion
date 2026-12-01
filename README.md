@@ -1,195 +1,148 @@
 # Vita Gestión · Plataforma de administración de comunidades
 
-Aplicación web Django para construir progresivamente la plataforma de gestión definida para Vita Gestión. Se reutiliza la base del prototipo anterior (catálogo institucional y CRUD de servicios/categorías) y se incorpora una nueva interfaz administrativa que seguirá el diseño acordado: sidebar clara, verde bosque, sage, marfil, terracota, tipografía editorial y navegación modular.
+Aplicación web en Django para administrar condominios y comunidades: residentes, tareas, incidencias, mantenciones, proveedores y documentos, con roles y aislamiento de datos entre comunidades. Incluye un sitio institucional con catálogo de servicios y un portal separado para proveedores externos.
 
-## Estado de desarrollo
+Proyecto Integrado · Analista Programador, INACAP (2026).
 
-- [x] Base Django 4.2 y SQLite para desarrollo.
-- [x] Sitio institucional y catálogo de servicios existentes.
-- [x] CRUD de servicios y categorías con permisos Django.
-- [x] Primer dashboard administrativo, con indicadores de demostración.
-- [x] Navegación visual para módulos.
-- [ ] Modelos de negocio reales (comunidades, unidades, residentes, tareas, incidencias, mantenciones, etc.).
-- [ ] Roles y permisos de Vita Gestión.
-- [ ] Formularios y operaciones reales en módulos.
-- [ ] Pruebas y despliegue.
+## Funcionalidades
 
-**Importante:** los números, actividades y agenda del dashboard son datos ficticios de prototipo. No se conectan aún a modelos reales.
+| Módulo | Qué hace |
+|---|---|
+| **Comunidades y unidades** | Registro de comunidades y sus unidades, con búsqueda y filtros. |
+| **Residentes** | Directorio de personas vinculadas a una o varias unidades como propietario/a, arrendatario/a u ocupante, con fechas de inicio y término. |
+| **Operaciones** | Tareas con vista Lista y Kanban, prioridades, responsables, comentarios, historial y validación de cierre. |
+| **Incidencias** | Ciclo completo desde el reporte hasta el cierre, con fotos privadas y generación de tareas a partir de la incidencia. |
+| **Mantenciones** | Planes recurrentes (mensual, anual, cada *N* meses), calendario mensual, fechas propuestas que un administrador confirma, y registro de la ejecución con certificados. |
+| **Proveedores** | Directorio con RUT validado, documentos con vencimiento, evaluación de 1 a 5 y portal propio para el proveedor. |
+| **Documentos** | Biblioteca por comunidad con versiones, flujo de aprobación para documentos legales, financieros y comunicaciones, y alertas de vencimiento. |
+| **Usuarios y roles** | Cuatro roles, asignación de comunidades, activación y desactivación de cuentas, y auditoría de los cambios. |
+| **Dashboard** | Indicadores reales, actividad reciente y agenda con vencimientos de tareas, mantenciones y documentos. |
 
-## Requisitos
+## Aspectos técnicos destacados
 
-- Python 3.11
-- Django 4.2 (ver `requirements.txt`)
+- **Aislamiento entre comunidades.** Todas las consultas pasan por `accesos/alcance.py`. Un registro de otra comunidad responde *404* aunque se escriba su id en la URL.
+- **Permisos en el servidor.** Cada vista valida los permisos de Django en el servidor. El menú y los botones solo se ocultan como ayuda visual.
+- **Archivos privados.** Fotos, certificados y documentos se guardan fuera de `static` y `media`, con nombres aleatorios. Solo se entregan mediante vistas que exigen sesión y alcance.
+- **Validación del contenido real de los archivos.** Se revisan los *magic bytes*, no solo la extensión. Los DOCX y XLSX se abren para verificar su estructura y se rechazan si traen macros.
+- **Portal aislado para proveedores.** Un middleware mantiene a la cuenta del proveedor dentro de `/portal/`. El proveedor solo ve sus trabajos confirmados.
+- **Pruebas automatizadas.** 182 tests cubren flujos, permisos, alcance por comunidad y validación de archivos.
 
-## Instalación en Windows
+## Roles
+
+| Rol | Ve | Puede |
+|---|---|---|
+| Administrador general | Todas las comunidades | Todo, incluida la gestión de usuarios y la auditoría |
+| Administrador de comunidad | Sus comunidades asignadas | Gestionar residentes, tareas, incidencias, mantenciones y documentos. También confirma, valida, aprueba y evalúa proveedores |
+| Personal administrativo | Sus comunidades asignadas | Registrar y editar. No confirma mantenciones, no valida cierres y no aprueba documentos |
+| Personal operativo | Solo lo que tiene asignado | Actualizar lo asignado y reportar incidencias |
+
+Los roles se definen en `accesos/roles.py` como grupos de Django. Se sincronizan en cada `migrate`, o a mano con `python manage.py sincronizar_roles`. Una cuenta sin rol solo ve lo que tiene asignado.
+
+## Tecnologías
+
+- Python 3.11 y Django 4.2
+- SQLite en desarrollo
+- Plantillas de Django con HTML, CSS propio y JavaScript sin frameworks
+- Bootstrap Icons
+
+## Instalación (Windows)
+
+En la carpeta que contiene `manage.py`:
 
 ```powershell
 py -3.11 -m venv .venv
-.venv\Scripts\activate
-python -m pip install -r requirements.txt
+.venv\Scripts\Activate.ps1
+pip install -r requirements.txt
 python manage.py migrate
+python manage.py cargar_datos
 python manage.py createsuperuser
 python manage.py runserver
 ```
 
-Abre `http://127.0.0.1:8000/gestion/` para el panel administrativo. El inicio de sesión se realiza con una cuenta Django existente.
+Abre `http://127.0.0.1:8000/login/` e ingresa con el superusuario. El panel está en `/gestion/` y el admin de Django en `/admin/`.
 
-## Rutas
+### Variables de entorno
 
-- `/` sitio institucional
-- `/catalogo/` catálogo público de servicios
-- `/gestion/` dashboard administrativo nuevo
-- `/gestion/<modulo>/` pantallas temporales de módulos
-- `/panel/servicios/` administración existente del catálogo
-- `/admin/` administración Django
+Copia `.env.example` como referencia. La aplicación lee estas variables directamente del entorno:
 
-## Configuración de entorno
+| Variable | Uso |
+|---|---|
+| `DJANGO_SECRET_KEY` | Clave secreta. Es obligatoria fuera de desarrollo |
+| `DJANGO_DEBUG` | `true` o `false` |
+| `DJANGO_ALLOWED_HOSTS` | Dominios permitidos, separados por coma |
+| `DJANGO_PRIVATE_MEDIA_ROOT` | Carpeta de archivos privados. Por defecto es `privado/` |
 
-Copia `.env.example` y configura las variables antes de despliegues. La configuración actual lee directamente variables de entorno; no requiere un paquete adicional para `.env`.
+### Tareas programadas
 
-## Pruebas
-
-```powershell
-python manage.py test servicios
-```
-
-## Próxima etapa
-
-Sprint 1: revisar y estabilizar la base del proyecto, autentificación y permisos; luego crear la estructura modular de comunidades, unidades y residentes. Construiremos cada módulo sobre el mismo sistema visual.
-
-## Sprint 2 – Comunidades
-
-Se incorporó la aplicación `comunidades` con modelos de Comunidad y Unidad, migración inicial, administración Django, listado con búsqueda y filtro por estado, creación/edición, ficha de comunidad y alta de unidades. El indicador de comunidades del dashboard consulta ahora la base de datos; los demás indicadores se muestran como pendientes y ya no usan cifras ficticias.
-
-### Aplicar migraciones y probar
-
-```powershell
-python manage.py migrate
-python manage.py check
-python manage.py test
-```
-
-El módulo requiere iniciar sesión. Para crear y editar comunidades o unidades, el usuario debe tener los permisos Django correspondientes; el superusuario los tiene automáticamente.
-
-### Rutas
-- `/gestion/comunidades/` – listado
-- `/gestion/comunidades/nueva/` – crear
-- `/gestion/comunidades/<id>/` – ficha y unidades
-- `/gestion/comunidades/<id>/editar/` – editar
-- `/gestion/comunidades/<id>/unidades/nueva/` – agregar unidad
-
-
-## Módulo Residentes (incorporado)
-
-El directorio permite registrar y editar personas, buscar por nombre/correo/teléfono/unidad, filtrar por comunidad y estado, y consultar una ficha con sus relaciones vigentes e históricas. Las personas se almacenan por separado de las unidades; una persona puede vincularse a varias unidades y cada unidad a varias personas. Los vínculos distinguen propietario/a, arrendatario/a y ocupante autorizado/a, con fechas de inicio y término.
-
-Rutas: `/gestion/residentes/`, `/gestion/residentes/nuevo/` y ficha `/gestion/residentes/<id>/`.
-
-## Preparar y ejecutar
-
-En la carpeta que contiene `manage.py`, ejecutar:
-
-```powershell
-python -m venv .venv
-.venv\Scripts\Activate.ps1
-pip install -r requirements.txt
-python manage.py migrate
-python manage.py check
-python manage.py test
-python manage.py runserver
-```
-
-Usa únicamente datos ficticios durante desarrollo. El módulo aún requiere pruebas funcionales en un entorno con Django instalado antes de considerarlo listo para producción.
-
-## Módulo Operaciones (incorporado)
-
-Gestión de tareas por comunidad con vista **Lista** (filtros y paginación) y vista **Kanban** por estado. Cada tarea tiene título, comunidad, categoría, prioridad, responsable interno (usuario) o proveedor externo, fechas de inicio y límite, comentarios e historial de cambios.
-
-- Estados: pendiente, en proceso, en revisión, completada y cancelada (la cancelación exige motivo).
-- Indicadores: pendientes, en proceso, atrasadas (fecha límite vencida) y completadas.
-- Si una tarea "requiere revisión", al completarla pasa a *En revisión* hasta que alguien con el permiso `operaciones.validar_tarea` valide el cierre.
-- El responsable interno puede cambiar el estado y comentar su tarea aunque no tenga permiso de edición.
-- El dashboard muestra las tareas abiertas, la actividad reciente y las próximas fechas límite.
-
-Rutas: `/gestion/operaciones/`, `/gestion/operaciones/nueva/` y ficha `/gestion/operaciones/<id>/`.
-
-Pendiente: adjuntos de archivos y vínculo con Incidencias, Mantenciones y Proveedores cuando existan esos módulos.
-
-## Módulo Incidencias (incorporado)
-
-Registro de problemas en las comunidades con ubicación, unidad relacionada, categoría (agua, electricidad, infraestructura, seguridad, aseo u otra), prioridad, quién reporta y responsable.
-
-- Ciclo: reportada → en evaluación → asignada → en resolución → resuelta → cerrada; "no procede" exige justificación. El cierre definitivo lo hace quien tiene permiso de edición; el responsable asignado puede avanzar los demás estados.
-- **Fotografías privadas** (antes, después y evidencia): JPG, PNG o WEBP, hasta 6 por carga y 5 MB cada una, con vista previa. Se valida el contenido real del archivo, no solo la extensión. Se guardan en `privado/` (fuera de `static` y `media`, ignorada por git) con nombres aleatorios y solo se entregan a usuarios con sesión. En producción, la ruta se cambia con la variable `DJANGO_PRIVATE_MEDIA_ROOT`.
-- **Generar tarea**: crea una tarea de Operaciones con los datos precargados y vinculada a la incidencia (que pasa a "Asignada").
-- Comentarios, historial de cambios e indicadores (abiertas, urgentes, en resolución, resueltas del mes). El dashboard muestra las incidencias abiertas y su actividad.
-
-Rutas: `/gestion/incidencias/`, `/gestion/incidencias/nueva/` y ficha `/gestion/incidencias/<id>/`.
-
-Pendiente: portal para que los residentes reporten y vean sus propias incidencias, categorías configurables y vínculo con Mantenciones y Proveedores.
-
-## Módulo Mantenciones (incorporado)
-
-Se organiza en **planes** (qué se mantiene, dónde y cada cuánto) y **mantenciones** (cada fecha concreta).
-
-- Vistas **Lista** y **Calendario** mensual, con filtros por comunidad, categoría y estado.
-- Categorías: ascensores, seguridad, electricidad, agua/climatización, espacios comunes y otra. Tipo preventiva o programada.
-- Frecuencias: única, mensual, trimestral, semestral, anual o cada *N* meses (fin de mes respetado: 31-01 + 1 mes = 28-02).
-- Estados: por confirmar, programada, en ejecución, en revisión, completada y cancelada. *Próxima* y *Vencida* se calculan según la fecha y los días de aviso del plan.
-- **Generación con revisión administrativa:** las fechas futuras (hasta 90 días) se proponen solas en estado *Por confirmar*; nada se ejecuta ni se compromete con el proveedor hasta que alguien con el permiso `mantenciones.confirmar_mantencion` las confirma (y autoriza el presupuesto si el plan lo exige). Al completar una mantención se propone la siguiente.
-- Registro de la intervención: fecha, técnico, costo y observaciones; fotos y **certificados PDF** privados (misma validación y almacenamiento que Incidencias). Quien no puede confirmar deja la ejecución *En revisión* para que un administrador la valide.
-- Vínculos: se puede **programar una mantención desde una incidencia** y **generar tareas** de Operaciones desde una mantención.
-- El dashboard muestra mantenciones próximas (30 días) y las suma a la actividad y la agenda.
-
-Para proponer fechas automáticamente cada día (además del botón "Proponer próximas fechas"), programa este comando con el Programador de tareas de Windows o cron:
+Para que las próximas mantenciones se propongan solas cada día, programa este comando con el Programador de tareas de Windows o con cron:
 
 ```powershell
 .venv\Scripts\python.exe manage.py generar_mantenciones
 ```
 
-Rutas: `/gestion/mantenciones/` (`?vista=calendario`), `/gestion/mantenciones/planes/nuevo/` y ficha `/gestion/mantenciones/<id>/`.
+## Pruebas
 
-Pendiente: vínculo con el módulo Proveedores y categorías configurables.
+```powershell
+python manage.py check
+python manage.py test
+```
 
-## Módulo Proveedores (incorporado)
+## Rutas principales
 
-Directorio en tarjetas (filtros por servicio, comunidad y estado) y ficha con pestañas **General**, **Servicios y comunidades**, **Trabajos**, **Documentos** y **Evaluación**.
+| Ruta | Pantalla |
+|---|---|
+| `/` y `/catalogo/` | Sitio institucional y catálogo de servicios |
+| `/login/` | Inicio de sesión |
+| `/gestion/` | Dashboard |
+| `/gestion/comunidades/` | Comunidades y unidades |
+| `/gestion/residentes/` | Residentes |
+| `/gestion/operaciones/` | Tareas (`?vista=kanban`) |
+| `/gestion/incidencias/` | Incidencias |
+| `/gestion/mantenciones/` | Mantenciones (`?vista=calendario`) |
+| `/gestion/proveedores/` | Proveedores |
+| `/gestion/documentos/` | Biblioteca documental |
+| `/gestion/configuracion/usuarios/` | Usuarios, roles y auditoría |
+| `/portal/` | Portal del proveedor |
 
-- Empresa o persona natural, con **RUT validado** (dígito verificador) y único; contacto, dirección, servicios y comunidades.
-- **Categorías configurables** desde `/admin/` (se cargan 12 iniciales: ascensores, gasfitería, seguridad, etc.).
-- **Documentos privados** (contratos, cotizaciones, certificados, tributarios) con fecha de vencimiento y aviso de *vencido* / *por vencer* (30 días).
-- **Evaluación** de cumplimiento y calidad (1 a 5) con observaciones e historial; nota promedio en la tarjeta y la ficha.
-- **Desactivar** exige motivo, conserva todo el historial, oculta al proveedor al asignar trabajos nuevos y bloquea su acceso al portal.
-- Las tareas y mantenciones pueden asignarse a un **proveedor registrado** (o seguir usando un nombre libre).
+## Detalle por módulo
 
-### Portal del proveedor (`/portal/`)
+### Operaciones
+- Estados: pendiente, en proceso, en revisión, completada y cancelada. Cancelar exige un motivo.
+- Si una tarea requiere revisión, al completarla queda *En revisión* hasta que alguien con el permiso `operaciones.validar_tarea` valide el cierre.
+- El responsable puede cambiar el estado de su tarea y comentarla aunque no tenga permiso de edición.
 
-Desde la ficha, la administración crea una cuenta para el proveedor (sin permisos de gestión). Al iniciar sesión, el proveedor:
+### Incidencias
+- Ciclo: reportada → en evaluación → asignada → en resolución → resuelta → cerrada. "No procede" exige justificación.
+- Fotografías de antes, después y evidencia en JPG, PNG o WEBP, de hasta 5 MB cada una.
+- Desde una incidencia se puede generar una tarea o programar una mantención, con los datos precargados.
 
-- Ve **solo** sus tareas y mantenciones confirmadas (las fechas "por confirmar" no se muestran).
-- Marca tareas en proceso o terminadas (si requieren revisión, quedan "En revisión"), y escribe mensajes a la administración.
-- Inicia mantenciones, informa la ejecución (queda siempre "En revisión" para la administración) y sube fotos y certificados.
-- No puede entrar al panel, al admin de Django, a residentes, a otras comunidades ni a trabajos de otros proveedores: `proveedores.middleware.PortalProveedorMiddleware` lo mantiene dentro del portal.
+### Mantenciones
+- Se organizan en **planes** (qué se mantiene, dónde y cada cuánto) y **mantenciones** (cada fecha concreta).
+- Las fechas de los próximos 90 días se proponen en estado *Por confirmar*. Nada se compromete con el proveedor hasta que alguien con el permiso `mantenciones.confirmar_mantencion` las confirma.
+- Al completar una mantención se propone la siguiente. Los fines de mes se respetan: 31-01 más un mes da 28-02.
 
-## Roles, permisos y aislamiento entre comunidades (incorporado)
+### Proveedores
+- La ficha tiene las pestañas General, Servicios y comunidades, Trabajos, Documentos y Evaluación.
+- Desactivar un proveedor exige un motivo. Su historial se conserva, pero ya no se le pueden asignar trabajos nuevos ni puede entrar al portal.
+- Desde el portal, el proveedor ve solo sus trabajos confirmados. Puede informar avances y subir fotos y certificados, y lo que informa queda en revisión para la administración.
 
-Cuatro roles internos, definidos en `accesos/roles.py` y aplicados como grupos de Django (se sincronizan solos en cada `migrate`, o con `python manage.py sincronizar_roles`):
+### Documentos
+- Se aceptan PDF, DOCX, XLSX, JPG y PNG, hasta 10 archivos de 10 MB por carga. Cada documento tiene un código `DOC-0001`.
+- Hay una biblioteca general para todas las comunidades y carpetas por comunidad, con categorías, etiquetas y filtros.
+- Cada cambio de archivo crea una versión nueva, y cualquier versión anterior se puede restaurar.
+- Los documentos legales, financieros y de comunicaciones quedan *pendientes* hasta que un administrador los aprueba o los rechaza con un motivo.
+- Si un documento tiene fecha de vencimiento, aparece como *por vencer* o *vencido* en la biblioteca y en el dashboard.
+- Los documentos no se borran: se archivan y conservan su historial.
 
-| Rol | Ve | Puede |
-|---|---|---|
-| Administrador general | Todas las comunidades | Todo, incluida la gestión de usuarios y la auditoría |
-| Administrador de comunidad | Sus comunidades asignadas | Gestionar residentes, tareas, incidencias y mantenciones; confirmar y validar; evaluar proveedores |
-| Personal administrativo | Sus comunidades asignadas | Registrar y editar; no confirma mantenciones ni valida cierres |
-| Personal operativo | Solo lo que tiene asignado | Actualizar lo asignado y reportar incidencias |
+## Estado y próximos pasos
 
-- **Aislamiento (RNF-15):** todas las vistas pasan sus consultas por `accesos/alcance.py`. Un registro de otra comunidad responde *404* aunque se escriba su id en la URL, y los selectores de los formularios solo ofrecen las comunidades propias. Lo asignado a una persona (responsable o creador) siempre es visible para ella.
-- Una cuenta **sin rol** solo ve lo que tiene asignado (por seguridad). El **superusuario** ve todo.
-- **Configuración → Usuarios** (`/gestion/configuracion/usuarios/`): alta, edición, rol, comunidades, activar/desactivar y restablecer contraseña. Nadie puede cambiar su propio rol ni desactivarse; solo un superusuario edita a otro superusuario.
-- **Auditoría** de cada cambio de cuentas (quién, a quién, qué, IP); no se puede editar ni borrar.
-- El menú y los botones se ocultan según permisos, pero la validación real ocurre en el servidor.
+Completado: los módulos de la tabla de funcionalidades, el sistema de roles y el aislamiento entre comunidades.
 
-Pendiente: portales de **Comité** y **Residente**, y **MFA** para cuentas privilegiadas (exigido por la especificación antes de producción).
+Pendiente según la especificación:
+- Comunicaciones y Finanzas
+- Informes
+- Portales de Comité y de Residente
+- MFA para cuentas privilegiadas, exigido antes de pasar a producción
+- Despliegue en producción
 
-## Inicio de sesión
-
-Todo el sitio usa el login propio en `/login/`. El admin de Django (`/admin/`) sigue disponible para usuarios *staff*.
+Todos los datos de desarrollo son ficticios.
