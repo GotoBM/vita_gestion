@@ -1,0 +1,48 @@
+{% extends 'admin_vita/base_admin.html' %}
+{% block title %}Informe mensual · Informes{% endblock %}
+{% block breadcrumb %}<a href="{% url 'informes:indice' %}">Informes</a> / Informe mensual{% endblock %}
+{% block content %}
+{% include 'informes/_encabezado.html' with titulo_pagina='Informe mensual de comunidad' subtitulo='Elige la comunidad y el mes. Cada sección aparece solo si tu rol tiene acceso a ese módulo.' %}
+
+<form method="get" class="detail-panel inf-mensual-form" id="form-mensual">
+  <div class="fin-selector">
+    <label class="fin-campo"><span>Comunidad</span>
+      <select name="comunidad" required>
+        <option value="">Selecciona una comunidad</option>
+        {% for c in comunidades %}<option value="{{ c.pk }}" {% if comunidad.pk == c.pk %}selected{% endif %}>{{ c.nombre }}</option>{% endfor %}
+      </select>
+    </label>
+    <div class="fin-periodo" role="group" aria-label="Mes">
+      <button class="fin-flecha" type="submit" name="periodo" value="{{ periodo_anterior }}" aria-label="Mes anterior"><i class="bi bi-chevron-left"></i></button>
+      <strong>{{ periodo.etiqueta }}</strong>
+      <button class="fin-flecha" type="submit" name="periodo" value="{{ periodo_siguiente }}" aria-label="Mes siguiente"><i class="bi bi-chevron-right"></i></button>
+    </div>
+  </div>
+  <label class="fin-campo inf-observaciones"><span>Observaciones de la administración (opcional, aparecen en el informe)</span>
+    <textarea name="observaciones" rows="3" maxlength="1500">{{ observaciones }}</textarea>
+  </label>
+  <input type="hidden" name="periodo" value="{{ periodo.valor }}" data-periodo>
+  <div class="form-actions">
+    <button class="button-primary" type="submit"><i class="bi bi-eye"></i> Ver informe</button>
+    <button class="button-secondary" type="submit" name="formato" value="pdf" formtarget="_blank"><i class="bi bi-printer"></i> Imprimir o guardar PDF</button>
+  </div>
+</form>
+<script>
+  // Las flechas envían su propio mes: se desactiva el campo oculto para no mandar dos.
+  document.querySelectorAll('#form-mensual .fin-flecha').forEach(function (b) {
+    b.addEventListener('click', function () { document.querySelector('[data-periodo]').disabled = true; });
+  });
+</script>
+
+{% if comunidad and secciones is not None %}
+<article class="detail-panel inf-mensual">
+  <header class="inf-mensual-cabecera">
+    <div><p class="eyebrow">{{ periodo.etiqueta|upper }}</p><h2 class="inf-mensual-titulo">{{ comunidad.nombre }}</h2></div>
+    <small class="op-muted">Generado el {{ generado|date:'d-m-Y H:i' }}</small>
+  </header>
+  {% include 'informes/_cuerpo_mensual.html' %}
+</article>
+{% elif not comunidades %}
+<div class="community-empty"><i class="bi bi-buildings"></i><h2>No tienes comunidades asignadas</h2><p>Pide a un administrador general que te asigne una.</p></div>
+{% endif %}
+{% endblock %}

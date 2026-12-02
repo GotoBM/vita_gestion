@@ -1,0 +1,47 @@
+{% load informes_tags %}
+<h2>1. Resumen ejecutivo</h2>
+{% if ejecutivo %}{% include 'informes/_kpis_impresion.html' with indicadores=ejecutivo %}{% else %}<p class="vacio">Tu rol no tiene acceso a módulos con indicadores.</p>{% endif %}
+
+<h2>2. Actividad administrativa</h2>
+{% if actividad %}<table><tbody>{% for etiqueta, n in actividad %}<tr><td>{{ etiqueta }}</td><td class="num">{{ n|valor }}</td></tr>{% endfor %}</tbody></table>{% else %}<p class="vacio">Sin datos autorizados.</p>{% endif %}
+
+{% with s=secciones.incidencias %}{% if s %}
+<h2>3. Incidencias</h2>
+{% include 'informes/_kpis_impresion.html' with indicadores=s.indicadores %}
+{% include 'informes/_tabla_impresion.html' with columnas=s.columnas filas=s.filas %}
+{% endif %}{% endwith %}
+
+{% with s=secciones.mantenciones %}{% if s %}
+<h2>4. Mantenciones</h2>
+{% include 'informes/_kpis_impresion.html' with indicadores=s.indicadores %}
+{% include 'informes/_tabla_impresion.html' with columnas=s.columnas filas=s.filas %}
+{% endif %}{% endwith %}
+
+{% with s=secciones.operativo %}{% if s %}
+<h2>5. Tareas</h2>
+{% include 'informes/_kpis_impresion.html' with indicadores=s.indicadores %}
+{% include 'informes/_tabla_impresion.html' with columnas=s.columnas filas=s.filas %}
+{% endif %}{% endwith %}
+
+{% with s=secciones.proveedores %}{% if s %}
+<h2>6. Proveedores con trabajos en el mes</h2>
+{% include 'informes/_tabla_impresion.html' with columnas=s.columnas filas=s.filas %}
+{% endif %}{% endwith %}
+
+{% with s=secciones.finanzas %}{% if s %}
+<h2>7. Resumen financiero</h2>
+{% include 'informes/_kpis_impresion.html' with indicadores=s.indicadores %}
+<div class="desgloses">{% for d in s.desgloses %}<div><h3>{{ d.titulo }}</h3><ul>{% for etiqueta, n in d.filas %}<li><span>{{ etiqueta }}</span><strong>{{ n|valor:'clp' }}</strong></li>{% empty %}<li class="vacio">Sin movimientos</li>{% endfor %}</ul></div>{% endfor %}</div>
+{% if s.nota %}<p class="nota">{{ s.nota }}</p>{% endif %}
+{% endif %}{% endwith %}
+
+{% if comunicados is not None %}
+<h2>8. Comunicados publicados</h2>
+{% if comunicados %}<table><thead><tr><th>Fecha</th><th>Título</th><th>Tipo</th><th>Prioridad</th></tr></thead><tbody>{% for c in comunicados %}<tr><td>{{ c.publicado_en|date:'d-m-Y' }}</td><td>{{ c.titulo }}</td><td>{{ c.get_tipo_display }}</td><td>{{ c.get_prioridad_display }}</td></tr>{% endfor %}</tbody></table>{% else %}<p class="vacio">No se publicaron comunicados en el mes.</p>{% endif %}
+{% endif %}
+
+<h2>9. Observaciones</h2>
+{% if observaciones %}<p class="observaciones">{{ observaciones }}</p>{% else %}<p class="vacio">Sin observaciones.</p>{% endif %}
+
+<h2>10. Acciones pendientes</h2>
+{% if pendientes %}<ul>{% for p in pendientes %}<li>{{ p }}</li>{% endfor %}</ul>{% else %}<p class="vacio">No hay pendientes abiertos a la fecha.</p>{% endif %}

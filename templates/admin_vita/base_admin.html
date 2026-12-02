@@ -167,14 +167,16 @@
             </a>
             {% endif %}
 
+            {% if perms.informes.generar_informe %}
             <a
                 class="nav-link {% if admin_section == 'informes' %}active{% endif %}"
-                href="{% url 'servicios:admin_module' 'informes' %}">
+                href="{% url 'informes:indice' %}">
 
                 <i class="bi bi-file-earmark-bar-graph"></i>
                 <span>Informes</span>
 
             </a>
+            {% endif %}
 
             <a
                 class="nav-link {% if admin_section == 'configuracion' %}active{% endif %}"

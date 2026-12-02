@@ -1,0 +1,7 @@
+{% extends 'informes/_impresion_base.html' %}
+{% block titulo %}Informe mensual · {{ comunidad.nombre }} · {{ periodo.etiqueta }}{% endblock %}
+{% block contenido %}
+<h1>Informe mensual · {{ comunidad.nombre }}</h1>
+<p class="sub">{{ periodo.etiqueta }} · {{ comunidad.direccion }}{% if comunidad.comuna %}, {{ comunidad.comuna }}{% endif %}</p>
+{% include 'informes/_cuerpo_mensual.html' %}
+{% endblock %}

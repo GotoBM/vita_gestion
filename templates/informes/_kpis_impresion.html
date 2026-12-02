@@ -1,0 +1,1 @@
+{% load informes_tags %}<div class="kpis">{% for k in indicadores %}<div class="kpi{% if k.alerta %} alerta{% endif %}"><span>{{ k.etiqueta }}</span><strong>{{ k.valor|valor:k.tipo }}</strong>{% if k.nota %}<small>{{ k.nota }}</small>{% endif %}</div>{% endfor %}</div>

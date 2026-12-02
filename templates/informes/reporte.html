@@ -1,0 +1,54 @@
+{% extends 'admin_vita/base_admin.html' %}
+{% block title %}{{ informe.titulo }} · Informes{% endblock %}
+{% block breadcrumb %}<a href="{% url 'informes:indice' %}">Informes</a> / {{ informe.titulo }}{% endblock %}
+{% block content %}
+<section class="page-heading">
+  <div>
+    <p class="eyebrow">INFORMES</p>
+    <h1>{{ informe.titulo }}</h1>
+    <p class="page-subtitle">{{ filtros.descripcion }}</p>
+  </div>
+  <div class="inc-heading-actions">
+    <a class="button-secondary" href="{% url 'informes:reporte' informe.slug %}?{{ query }}&formato=pdf" target="_blank" rel="noopener"><i class="bi bi-printer"></i> PDF</a>
+    <a class="button-secondary" href="{% url 'informes:exportar' informe.slug 'xlsx' %}?{{ query }}"><i class="bi bi-file-earmark-excel"></i> Excel</a>
+    <a class="button-secondary" href="{% url 'informes:exportar' informe.slug 'csv' %}?{{ query }}"><i class="bi bi-filetype-csv"></i> CSV</a>
+  </div>
+</section>
+
+<form method="get" class="fin-selector inf-filtros">
+  <label class="fin-campo"><span>Comunidad</span>
+    <select name="comunidad">
+      <option value="">Todas mis comunidades</option>
+      {% for c in comunidades %}<option value="{{ c.pk }}" {% if filtros.comunidad.pk == c.pk %}selected{% endif %}>{{ c.nombre }}</option>{% endfor %}
+    </select>
+  </label>
+  {% for s in selectores %}
+  <label class="fin-campo"><span>{{ s.etiqueta }}</span>
+    <select name="{{ s.nombre }}">
+      <option value="">Todos</option>
+      {% for v, n in s.opciones %}<option value="{{ v }}" {% if s.actual == v %}selected{% endif %}>{{ n }}</option>{% endfor %}
+    </select>
+  </label>
+  {% endfor %}
+  <div class="fin-periodo" role="group" aria-label="Período">
+    <button class="fin-flecha" type="submit" name="periodo" value="{{ periodo_anterior }}" aria-label="Período anterior"><i class="bi bi-chevron-left"></i></button>
+    <strong>{{ filtros.periodo.etiqueta }}</strong>
+    <button class="fin-flecha" type="submit" name="periodo" value="{{ periodo_siguiente }}" aria-label="Período siguiente"><i class="bi bi-chevron-right"></i></button>
+    <span class="fin-modo">
+      <a href="?{{ query_sin_periodo }}&periodo={% if filtros.periodo.anual %}{{ filtros.periodo.anio }}-{{ mes_actual|slice:'5:' }}{% else %}{{ filtros.periodo.valor }}{% endif %}" class="{% if not filtros.periodo.anual %}is-current{% endif %}">Mes</a>
+      <a href="?{{ query_sin_periodo }}&periodo={{ filtros.periodo.anio }}" class="{% if filtros.periodo.anual %}is-current{% endif %}">Año</a>
+    </span>
+  </div>
+  <input type="hidden" name="periodo" value="{{ filtros.periodo.valor }}" disabled data-periodo>
+  {% if hay_filtros %}<a class="text-link" href="?{% if filtros.comunidad %}comunidad={{ filtros.comunidad.pk }}&{% endif %}periodo={{ filtros.periodo.valor }}">Quitar filtros</a>{% endif %}
+</form>
+<script>
+  // Al cambiar un selector se conserva el período actual (las flechas envían el suyo).
+  document.querySelectorAll('.inf-filtros select').forEach(function (s) {
+    s.addEventListener('change', function () { document.querySelector('[data-periodo]').disabled = false; s.form.submit(); });
+  });
+</script>
+
+{% if r.total_filas or r.indicadores %}<p class="result-count fin-sumas">{{ r.total_filas }} registro{{ r.total_filas|pluralize }}</p>{% endif %}
+{% include 'informes/_cuerpo_reporte.html' %}
+{% endblock %}

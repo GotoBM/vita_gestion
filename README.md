@@ -17,6 +17,7 @@ Proyecto Integrado · Analista Programador, INACAP (2026).
 | **Documentos** | Biblioteca por comunidad con versiones, flujo de aprobación para documentos legales, financieros y comunicaciones, y alertas de vencimiento. |
 | **Comunicaciones** | Comunicados por portal y correo, con aprobación de los importantes, urgentes y masivos, publicación programada y registro de cada envío. |
 | **Finanzas** | Ingresos y egresos por comunidad, cuentas por pagar y cobrar, gastos comunes y morosidad por unidad, presupuesto anual contra lo real, importación CSV desde ComunidadFeliz o Swappi y exportación. |
+| **Informes** | Informes por módulo y resumen general con filtros, informe mensual de comunidad, impresión a PDF, exportación a Excel y CSV, envío mensual programado por correo e historial de cada generación. |
 | **Usuarios y roles** | Cuatro roles, asignación de comunidades, activación y desactivación de cuentas, y auditoría de los cambios. |
 | **Dashboard** | Indicadores reales, actividad reciente y agenda con vencimientos de tareas, mantenciones, documentos y comunicados programados. |
 
@@ -28,15 +29,15 @@ Proyecto Integrado · Analista Programador, INACAP (2026).
 - **Validación del contenido real de los archivos.** Se revisan los *magic bytes*, no solo la extensión. Los DOCX y XLSX se abren para verificar su estructura y se rechazan si traen macros.
 - **Correos sin exponer datos personales.** Cada residente recibe un correo individual, nunca una lista compartida. La publicación programada no se duplica aunque se ejecute dos veces.
 - **Portal aislado para proveedores.** Un middleware mantiene a la cuenta del proveedor dentro de `/portal/`. El proveedor solo ve sus trabajos confirmados.
-- **Pruebas automatizadas.** 231 tests cubren flujos, permisos, alcance por comunidad y validación de archivos.
+- **Pruebas automatizadas.** 252 tests cubren flujos, permisos, alcance por comunidad y validación de archivos.
 
 ## Roles
 
 | Rol | Ve | Puede |
 |---|---|---|
 | Administrador general | Todas las comunidades | Todo, incluida la gestión de usuarios, la auditoría y las remuneraciones |
-| Administrador de comunidad | Sus comunidades asignadas | Gestionar residentes, tareas, incidencias, mantenciones, documentos, comunicados y finanzas (incluidos presupuesto, importación y exportación). También confirma, valida, aprueba y evalúa proveedores |
-| Personal administrativo | Sus comunidades asignadas | Registrar, editar y redactar comunicados, y registrar movimientos financieros. No confirma mantenciones, no valida cierres y no aprueba documentos ni comunicados importantes |
+| Administrador de comunidad | Sus comunidades asignadas | Gestionar residentes, tareas, incidencias, mantenciones, documentos, comunicados y finanzas (incluidos presupuesto, importación y exportación) e informes, incluidos los envíos programados. También confirma, valida, aprueba y evalúa proveedores |
+| Personal administrativo | Sus comunidades asignadas | Registrar, editar y redactar comunicados, registrar movimientos financieros y generar informes. No confirma mantenciones, no valida cierres y no aprueba documentos ni comunicados importantes |
 | Personal operativo | Solo lo que tiene asignado | Actualizar lo asignado y reportar incidencias |
 
 Los roles se definen en `accesos/roles.py` como grupos de Django. Se sincronizan en cada `migrate`, o a mano con `python manage.py sincronizar_roles`. Una cuenta sin rol solo ve lo que tiene asignado.
@@ -83,10 +84,12 @@ Programa estos comandos con el Programador de tareas de Windows o con cron:
 ```powershell
 .venv\Scripts\python.exe manage.py generar_mantenciones
 .venv\Scripts\python.exe manage.py publicar_comunicados
+.venv\Scripts\python.exe manage.py enviar_informes_programados
 ```
 
 - `generar_mantenciones`: propone las próximas mantenciones. Basta una vez al día.
 - `publicar_comunicados`: publica y envía los comunicados programados cuya hora ya llegó. Conviene cada 5 a 15 minutos. Si no está programado, se publican igual la próxima vez que alguien abre el panel o la lista de comunicados.
+- `enviar_informes_programados`: envía por correo el informe mensual del mes anterior a los informes programados cuyo día ya llegó. Basta una vez al día; si un día no corre, se pone al día en la siguiente ejecución.
 
 ## Pruebas
 
@@ -111,6 +114,7 @@ python manage.py test
 | `/gestion/documentos/` | Biblioteca documental |
 | `/gestion/comunicaciones/` | Comunicados (`?vista=lista` para el listado cronológico) |
 | `/gestion/finanzas/` | Finanzas: resumen, movimientos, por pagar y cobrar, gastos comunes, presupuesto e importación |
+| `/gestion/informes/` | Informes por módulo, informe mensual (`mensual/`), programados e historial |
 | `/gestion/configuracion/usuarios/` | Usuarios, roles y auditoría |
 | `/portal/` | Portal del proveedor |
 
@@ -163,12 +167,20 @@ python manage.py test
 - Las remuneraciones requieren el permiso `finanzas.ver_remuneraciones`: sin él no aparecen en listados, totales, exportaciones ni bitácora.
 - Toda acción queda en la bitácora del módulo, incluidas las exportaciones. El dashboard solo muestra la cantidad de vencidos, sin montos.
 
+### Informes
+- Informes de resumen general, operativo (tareas), incidencias, mantenciones, proveedores y finanzas. Se filtran por comunidad, mes o año, y según el informe por categoría, estado, prioridad, tipo y responsable.
+- Cada informe muestra indicadores (cumplimiento de plazos, tiempo medio de resolución, costo ejecutado, nota de proveedores, resultado financiero), desgloses y el detalle con enlace a cada registro.
+- Informe mensual de comunidad: resumen ejecutivo, actividad administrativa, incidencias, mantenciones, tareas, proveedores con trabajos en el mes, resumen financiero, comunicados, observaciones escritas al generarlo y acciones pendientes.
+- Todo sale de las mismas consultas filtradas por comunidad, y cada sección aparece solo si el rol tiene permiso sobre su módulo. Las remuneraciones no aparecen sin su permiso específico.
+- PDF desde una vista de impresión (Imprimir → Guardar como PDF), Excel (.xlsx generado sin dependencias) y CSV con punto y coma. Los textos que parecen fórmulas se neutralizan para evitar inyección en planillas, también en la exportación de Finanzas.
+- Informes programados: el informe mensual llega por correo el día elegido. Cada destinatario lo recibe con sus propios permisos, y antes de cada envío se revisa que siga activo, con permiso, con acceso a la comunidad y con correo registrado.
+- Cada generación, impresión, exportación y envío queda en el historial del módulo.
+
 ## Estado y próximos pasos
 
 Completado: los módulos de la tabla de funcionalidades, el sistema de roles y el aislamiento entre comunidades.
 
 Pendiente según la especificación:
-- Informes
 - Portales de Comité y de Residente
 - MFA para cuentas privilegiadas, exigido antes de pasar a producción
 - Despliegue en producción

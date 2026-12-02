@@ -1,0 +1,50 @@
+{% load informes_tags %}
+{% if r.indicadores %}
+<section class="stats-grid inf-kpis" aria-label="Indicadores">
+  {% for k in r.indicadores %}
+  <div class="stat-card{% if k.alerta %} inf-alerta{% endif %}">
+    <span class="stat-label">{{ k.etiqueta }}</span>
+    <strong class="stat-value">{{ k.valor|valor:k.tipo }}</strong>
+    {% if k.nota %}<p class="stat-detail">{{ k.nota }}</p>{% endif %}
+  </div>
+  {% endfor %}
+</section>
+{% endif %}
+
+{% if r.desgloses %}
+<div class="inf-desgloses">
+  {% for d in r.desgloses %}
+  <section class="detail-panel">
+    <div class="panel-heading"><h2>{{ d.titulo }}</h2></div>
+    {% if d.filas %}
+    <ul class="fin-barras">
+      {% for etiqueta, n in d.filas %}
+      <li><span>{{ etiqueta }}</span><strong>{% if d.clp %}{{ n|valor:'clp' }}{% else %}{{ n|valor }}{% endif %}</strong><i class="fin-barra ingreso" style="width:{{ n|proporcion:d.total }}%"></i></li>
+      {% endfor %}
+    </ul>
+    {% else %}<p class="op-muted">Sin datos en el período.</p>{% endif %}
+  </section>
+  {% endfor %}
+</div>
+{% endif %}
+
+{% if r.nota %}<p class="op-muted inf-nota"><i class="bi bi-info-circle"></i> {{ r.nota }}</p>{% endif %}
+
+{% if filas %}
+<div class="table-wrap op-table-wrap">
+  <table class="vita-table inf-tabla">
+    <thead><tr>{% for titulo, tipo in r.columnas %}<th class="{% if tipo == 'clp' or tipo == 'numero' %}fin-num{% endif %}">{{ titulo }}</th>{% endfor %}</tr></thead>
+    <tbody>
+      {% for fila, enlace in filas %}
+      <tr>
+        {% for v, tipo in fila|celdas:r.columnas %}
+        <td class="{% if tipo == 'clp' or tipo == 'numero' %}fin-num{% elif tipo == 'fecha' %}inf-fecha{% endif %}">{% if forloop.counter == 2 and enlace and not impresion %}<a class="text-link" href="{{ enlace }}">{{ v }}</a>{% else %}{{ v }}{% endif %}</td>
+        {% endfor %}
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+<div class="community-empty"><i class="bi bi-clipboard-data"></i><h2>Sin registros para estos filtros</h2><p>Cambia el período, la comunidad o los filtros.</p></div>
+{% endif %}

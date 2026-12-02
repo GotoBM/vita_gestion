@@ -1,0 +1,43 @@
+{% extends 'admin_vita/base_admin.html' %}
+{% block title %}Historial · Informes{% endblock %}
+{% block breadcrumb %}<a href="{% url 'informes:indice' %}">Informes</a> / Historial{% endblock %}
+{% block content %}
+{% include 'informes/_encabezado.html' with titulo_pagina='Historial de informes' subtitulo='Cada informe generado, impreso, exportado o enviado queda registrado.' %}
+
+<form method="get" class="community-filters inf-historial-filtro">
+  <select name="formato" aria-label="Formato" onchange="this.form.submit()">
+    <option value="">Todos los formatos</option>
+    {% for v, n in formatos %}<option value="{{ v }}" {% if formato == v %}selected{% endif %}>{{ n }}</option>{% endfor %}
+  </select>
+</form>
+
+{% if pagina.object_list %}
+<div class="table-wrap op-table-wrap">
+  <table class="vita-table">
+    <thead><tr><th>Fecha</th><th>Persona</th><th>Informe</th><th>Formato</th><th>Comunidad</th><th>Período</th><th>Filtros</th></tr></thead>
+    <tbody>
+      {% for r in pagina %}
+      <tr>
+        <td>{{ r.creado|date:'d-m-Y H:i' }}</td>
+        <td>{% if r.usuario %}{{ r.usuario.get_full_name|default:r.usuario.username }}{% else %}—{% endif %}</td>
+        <td>{{ r.titulo }}{% if r.programado %}<br><small class="op-muted">{{ r.programado.nombre }}</small>{% endif %}</td>
+        <td>{{ r.get_formato_display }}</td>
+        <td>{% if r.comunidad %}{{ r.comunidad.nombre }}{% else %}Todas{% endif %}</td>
+        <td>{{ r.periodo|default:'—' }}</td>
+        <td><small class="op-muted">{{ r.filtros|default:'—' }}</small></td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% if pagina.has_other_pages %}
+<nav class="inf-paginas">
+  {% if pagina.has_previous %}<a class="text-link" href="?page={{ pagina.previous_page_number }}{% if formato %}&formato={{ formato }}{% endif %}">Anterior</a>{% endif %}
+  <span class="op-muted">Página {{ pagina.number }} de {{ pagina.paginator.num_pages }}</span>
+  {% if pagina.has_next %}<a class="text-link" href="?page={{ pagina.next_page_number }}{% if formato %}&formato={{ formato }}{% endif %}">Siguiente</a>{% endif %}
+</nav>
+{% endif %}
+{% else %}
+<div class="community-empty"><i class="bi bi-clock-history"></i><h2>Aún no hay registros</h2><p>Aparecerán aquí los informes que se generen.</p></div>
+{% endif %}
+{% endblock %}

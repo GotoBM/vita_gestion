@@ -9,7 +9,7 @@ El *alcance* (qué comunidades ve cada persona) no depende del grupo sino del
 perfil: ver `accesos/alcance.py`.
 """
 
-APPS_GESTION = ['comunidades', 'residentes', 'operaciones', 'incidencias', 'mantenciones', 'proveedores', 'documentos', 'comunicaciones', 'finanzas']
+APPS_GESTION = ['comunidades', 'residentes', 'operaciones', 'incidencias', 'mantenciones', 'proveedores', 'documentos', 'comunicaciones', 'finanzas', 'informes']
 
 ADMIN_GENERAL = 'admin_general'
 ADMIN_COMUNIDAD = 'admin_comunidad'
@@ -27,7 +27,7 @@ ROLES = {
     },
     ADMIN_COMUNIDAD: {
         'nombre': 'Administrador de comunidad',
-        'descripcion': 'Gestiona por completo sus comunidades asignadas: residentes, tareas, incidencias, mantenciones, documentos, comunicados y finanzas (sin remuneraciones); confirma, valida y aprueba.',
+        'descripcion': 'Gestiona por completo sus comunidades asignadas: residentes, tareas, incidencias, mantenciones, documentos, comunicados, finanzas (sin remuneraciones) e informes; confirma, valida y aprueba.',
         'global': False,
         'apps_completas': ['residentes', 'operaciones', 'incidencias', 'mantenciones', 'documentos', 'comunicaciones'],
         'permisos': [
@@ -36,6 +36,9 @@ ROLES = {
             'finanzas.importar_movimiento', 'finanzas.exportar_movimiento',
             'finanzas.view_presupuestolinea', 'finanzas.add_presupuestolinea', 'finanzas.change_presupuestolinea',
             'finanzas.view_categoriafinanciera', 'finanzas.view_importacion', 'finanzas.view_registrofinanzas',
+            # Informes de sus comunidades, incluido programar envíos mensuales.
+            'informes.generar_informe', 'informes.view_registroinforme', 'informes.view_informeprogramado',
+            'informes.add_informeprogramado', 'informes.change_informeprogramado',
             'comunidades.view_comunidad', 'comunidades.change_comunidad',
             'comunidades.view_unidad', 'comunidades.add_unidad', 'comunidades.change_unidad',
             'proveedores.view_proveedor', 'proveedores.view_documentoproveedor',
@@ -44,7 +47,7 @@ ROLES = {
     },
     ADMINISTRATIVO: {
         'nombre': 'Personal administrativo',
-        'descripcion': 'Registra y actualiza información de sus comunidades y redacta comunicados y registra movimientos financieros. No confirma mantenciones, no valida cierres ni aprueba documentos o comunicados importantes.',
+        'descripcion': 'Registra y actualiza información de sus comunidades y redacta comunicados, registra movimientos financieros y genera informes. No confirma mantenciones, no valida cierres ni aprueba documentos o comunicados importantes.',
         'global': False,
         'apps_completas': [],
         'permisos': [
@@ -60,6 +63,7 @@ ROLES = {
             'comunicaciones.view_comunicado', 'comunicaciones.add_comunicado', 'comunicaciones.change_comunicado',
             'finanzas.view_movimiento', 'finanzas.add_movimiento', 'finanzas.change_movimiento',
             'finanzas.view_presupuestolinea', 'finanzas.view_categoriafinanciera',
+            'informes.generar_informe',
         ],
     },
     OPERATIVO: {

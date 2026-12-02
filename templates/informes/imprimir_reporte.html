@@ -1,0 +1,18 @@
+{% extends 'informes/_impresion_base.html' %}
+{% load informes_tags %}
+{% block titulo %}Informe {{ informe.titulo|lower }}{% endblock %}
+{% block contenido %}
+<h1>Informe {{ informe.titulo|lower }}</h1>
+<p class="sub">{{ filtros.descripcion }}</p>
+{% include 'informes/_kpis_impresion.html' with indicadores=r.indicadores %}
+{% if r.desgloses %}
+<div class="desgloses">
+  {% for d in r.desgloses %}
+  <div><h3>{{ d.titulo }}</h3><ul>{% for etiqueta, n in d.filas %}<li><span>{{ etiqueta }}</span><strong>{% if d.clp %}{{ n|valor:'clp' }}{% else %}{{ n|valor }}{% endif %}</strong></li>{% empty %}<li class="vacio">Sin datos</li>{% endfor %}</ul></div>
+  {% endfor %}
+</div>
+{% endif %}
+<h2>Detalle ({{ r.total_filas }} registro{{ r.total_filas|pluralize }})</h2>
+{% if r.nota %}<p class="nota">{{ r.nota }}</p>{% endif %}
+{% include 'informes/_tabla_impresion.html' with columnas=r.columnas filas=r.filas %}
+{% endblock %}

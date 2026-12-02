@@ -14,6 +14,7 @@ from django.utils import timezone
 from django.views.decorators.http import require_POST
 
 from accesos.alcance import comunidades_visibles, es_global, exigir_comunidad, movimientos_de
+from informes.exportar import texto_seguro
 from .forms import AnularForm, ImportarForm, MovimientoForm, PagoForm, PresupuestoForm
 from .importar import ErrorImportacion, importar as importar_csv, plantilla_csv
 from .models import Importacion, Movimiento, PresupuestoLinea, RegistroFinanzas, Tipo
@@ -244,13 +245,13 @@ def exportar(request):
                        'vence', 'fecha_pago', 'unidad', 'proveedor', 'documento', 'origen'])
     filas = 0
     for m in lista.select_related('importacion').order_by('fecha', 'id'):
-        escritor.writerow([
+        escritor.writerow([texto_seguro(v) if isinstance(v, str) else v for v in [
             m.codigo, m.comunidad.nombre, m.fecha.strftime('%d-%m-%Y'), m.get_tipo_display(), m.categoria.nombre,
             m.descripcion, m.monto, m.get_estado_display(), m.vence.strftime('%d-%m-%Y') if m.vence else '',
             m.fecha_pago.strftime('%d-%m-%Y') if m.fecha_pago else '', m.unidad.identificador if m.unidad else '',
             m.proveedor.nombre if m.proveedor else '', m.numero_documento,
             m.get_origen_display() + (f' ({m.importacion.get_fuente_display()})' if m.importacion_id else ''),
-        ])
+        ]])
         filas += 1
     registrar(request.user, f'Exportó {filas} movimiento(s) de {ctx["periodo"].etiqueta.lower()} a CSV',
               ctx['comunidad'])

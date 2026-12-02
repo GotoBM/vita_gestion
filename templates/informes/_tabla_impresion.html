@@ -1,0 +1,4 @@
+{% load informes_tags %}{% if filas %}<table>
+  <thead><tr>{% for titulo, tipo in columnas %}<th class="{% if tipo == 'clp' or tipo == 'numero' %}num{% endif %}">{{ titulo }}</th>{% endfor %}</tr></thead>
+  <tbody>{% for fila in filas %}<tr>{% for v, tipo in fila|celdas:columnas %}<td class="{% if tipo == 'clp' or tipo == 'numero' %}num{% endif %}">{{ v }}</td>{% endfor %}</tr>{% endfor %}</tbody>
+</table>{% else %}<p class="vacio">Sin registros en el período.</p>{% endif %}

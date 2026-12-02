@@ -1,0 +1,15 @@
+{% load informes_tags %}{% autoescape off %}Hola {{ destinatario.get_full_name|default:destinatario.username }}:
+
+Este es el informe mensual de {{ comunidad.nombre }} correspondiente a {{ periodo.etiqueta|lower }}.
+{% for k in ejecutivo %}
+- {{ k.etiqueta }}: {{ k.valor|valor:k.tipo }}{% endfor %}
+{% if pendientes %}
+Acciones pendientes:{% for p in pendientes %}
+- {{ p }}{% endfor %}
+{% endif %}
+El detalle completo está en la versión HTML de este correo.
+
+--
+Informe programado «{{ programado.nombre }}» · Vita Gestión
+Lo recibes porque tienes acceso a {{ comunidad.nombre }}. Incluye solo lo que tu rol puede ver.
+{% endautoescape %}

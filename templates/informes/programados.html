@@ -1,0 +1,43 @@
+{% extends 'admin_vita/base_admin.html' %}
+{% block title %}Informes programados · Informes{% endblock %}
+{% block breadcrumb %}<a href="{% url 'informes:indice' %}">Informes</a> / Programados{% endblock %}
+{% block content %}
+<section class="page-heading">
+  <div>
+    <p class="eyebrow">INFORMES</p>
+    <h1>Informes programados</h1>
+    <p class="page-subtitle">El informe mensual del mes anterior se envía por correo el día elegido. Cada destinatario lo recibe con sus propios permisos; quien pierde el acceso a la comunidad deja de recibirlo.</p>
+  </div>
+  <div class="inc-heading-actions">{% if perms.informes.add_informeprogramado %}<a class="button-primary" href="{% url 'informes:programar' %}"><i class="bi bi-plus-lg"></i> Programar informe</a>{% endif %}</div>
+</section>
+{% include 'informes/_encabezado_tabs.html' %}
+
+{% if programados %}
+<div class="table-wrap op-table-wrap">
+  <table class="vita-table">
+    <thead><tr><th>Informe</th><th>Comunidad</th><th>Envío</th><th>Destinatarios</th><th>Último envío</th><th>Estado</th><th><span class="visually-hidden">Acciones</span></th></tr></thead>
+    <tbody>
+      {% for p in programados %}
+      <tr>
+        <td><strong>{{ p.nombre }}</strong></td>
+        <td>{{ p.comunidad.nombre }}</td>
+        <td>Día {{ p.dia }} de cada mes</td>
+        <td>{% for u in p.destinatarios.all %}{{ u.get_full_name|default:u.username }}{% if not forloop.last %}, {% endif %}{% empty %}<span class="op-muted">Nadie</span>{% endfor %}</td>
+        <td>{% if p.ultimo_envio %}{{ p.ultimo_periodo }} · {{ p.ultimo_envio|date:'d-m-Y H:i' }}<br><small class="op-muted">{{ p.ultimo_resultado }}</small>{% else %}<span class="op-muted">Aún no se envía</span>{% endif %}</td>
+        <td><span class="op-estado {% if p.activo %}fin-estado-pagado{% else %}fin-estado-anulado{% endif %}">{% if p.activo %}Activo{% else %}Pausado{% endif %}</span></td>
+        <td class="inf-acciones">
+          {% if perms.informes.change_informeprogramado %}
+          <a class="text-link" href="{% url 'informes:editar_programado' p.pk %}">Editar</a>
+          <form method="post" action="{% url 'informes:enviar_ahora' p.pk %}">{% csrf_token %}<button class="text-link" type="submit" title="Envía ahora el informe de {{ proximo.etiqueta|lower }}">Enviar ahora</button></form>
+          {% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+<p class="op-muted fin-nota">El envío automático lo hace el comando <code>python manage.py enviar_informes_programados</code>, que debe ejecutarse una vez al día (Programador de tareas de Windows o cron).</p>
+{% else %}
+<div class="community-empty"><i class="bi bi-envelope-paper"></i><h2>No hay informes programados</h2><p>Programa el informe mensual de una comunidad para que llegue solo al comité o al equipo.</p></div>
+{% endif %}
+{% endblock %}

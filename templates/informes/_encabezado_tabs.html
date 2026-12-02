@@ -1,0 +1,7 @@
+{% for message in messages %}<div class="vita-message{% if message.tags == 'error' %} is-error{% endif %}">{{ message }}</div>{% endfor %}
+<nav class="pv-tabs" aria-label="Secciones de informes">
+  <a href="{% url 'informes:indice' %}" class="{% if seccion != 'mensual' and seccion != 'programados' and seccion != 'historial' %}is-current{% endif %}">Informes</a>
+  <a href="{% url 'informes:mensual' %}" class="{% if seccion == 'mensual' %}is-current{% endif %}">Informe mensual</a>
+  {% if perms.informes.view_informeprogramado %}<a href="{% url 'informes:programados' %}" class="{% if seccion == 'programados' %}is-current{% endif %}">Programados</a>{% endif %}
+  {% if perms.informes.view_registroinforme %}<a href="{% url 'informes:historial' %}" class="{% if seccion == 'historial' %}is-current{% endif %}">Historial</a>{% endif %}
+</nav>

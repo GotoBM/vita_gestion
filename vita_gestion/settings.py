@@ -47,6 +47,7 @@ INSTALLED_APPS = [
     'documentos',
     'comunicaciones',
     'finanzas',
+    'informes',
     'accesos',  # al final: sincroniza los roles cuando ya existen todos los permisos
 ]
 

@@ -1,0 +1,38 @@
+{% extends 'admin_vita/base_admin.html' %}
+{% block title %}{% if programado %}Editar{% else %}Programar{% endif %} informe · Informes{% endblock %}
+{% block breadcrumb %}<a href="{% url 'informes:indice' %}">Informes</a> / <a href="{% url 'informes:programados' %}">Programados</a> / {% if programado %}Editar{% else %}Nuevo{% endif %}{% endblock %}
+{% block content %}
+<section class="page-heading">
+  <div>
+    <p class="eyebrow">INFORMES PROGRAMADOS</p>
+    <h1>{% if programado %}Editar «{{ programado.nombre }}»{% else %}Programar informe mensual{% endif %}</h1>
+    <p class="page-subtitle">Solo aparecen personas del equipo con permiso para ver informes. Al guardar se comprueba que cada una tenga acceso a la comunidad y correo registrado.</p>
+  </div>
+  <div class="inc-heading-actions"><a class="button-secondary" href="{% url 'informes:programados' %}">Volver</a></div>
+</section>
+
+<form method="post" class="detail-panel vita-form" novalidate>
+  {% csrf_token %}
+  {% if form.non_field_errors %}<div class="vita-message is-error">{{ form.non_field_errors|join:' ' }}</div>{% endif %}
+  <div class="form-grid">
+    {% for field in form %}{% if field.name != 'destinatarios' and field.name != 'activo' %}
+    <div class="form-field">
+      <label for="{{ field.id_for_label }}">{{ field.label }}{% if field.field.required %} <span>*</span>{% endif %}</label>
+      {{ field }}
+      {% if field.help_text %}<small class="field-help">{{ field.help_text }}</small>{% endif %}
+      {% for e in field.errors %}<small class="field-error">{{ e }}</small>{% endfor %}
+    </div>
+    {% endif %}{% endfor %}
+  </div>
+  <fieldset class="inf-destinatarios">
+    <legend>Destinatarios *</legend>
+    <small class="field-help">{{ form.destinatarios.help_text }}</small>
+    <div class="inf-checks">
+      {% for cb in form.destinatarios %}<label for="{{ cb.id_for_label }}">{{ cb.tag }} <span>{{ cb.choice_label }}</span></label>{% empty %}<p class="op-muted">No hay personas con permiso para recibir informes.</p>{% endfor %}
+    </div>
+    {% for e in form.destinatarios.errors %}<small class="field-error">{{ e }}</small>{% endfor %}
+  </fieldset>
+  <label class="inf-activo">{{ form.activo }} <span>Activo (desmárcalo para pausar los envíos)</span></label>
+  <div class="form-actions"><button class="button-primary" type="submit">Guardar</button></div>
+</form>
+{% endblock %}

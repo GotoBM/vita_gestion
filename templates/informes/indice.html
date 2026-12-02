@@ -1,0 +1,36 @@
+{% extends 'admin_vita/base_admin.html' %}
+{% block title %}Informes{% endblock %}
+{% block breadcrumb %}Informes{% endblock %}
+{% block content %}
+{% include 'informes/_encabezado.html' with titulo_pagina='Informes' subtitulo='Reportes por módulo con filtros, impresión a PDF y exportación a Excel o CSV. Cada informe muestra solo las comunidades y los datos que tu rol puede ver.' %}
+
+<a class="inf-destacado" href="{% url 'informes:mensual' %}">
+  <span class="stat-icon olive"><i class="bi bi-journal-text"></i></span>
+  <div>
+    <strong>Informe mensual de comunidad</strong>
+    <p>Resumen ejecutivo, actividad, incidencias, mantenciones, tareas, proveedores, resumen financiero autorizado, comunicados, observaciones y acciones pendientes. Listo para imprimir o guardar en PDF.</p>
+  </div>
+  <span class="text-link">Generar {{ ultimo_mes.etiqueta|lower }} <i class="bi bi-arrow-right"></i></span>
+</a>
+
+<section class="inf-grid" aria-label="Informes disponibles">
+  {% for i in informes %}
+  <a class="inf-card" href="{% url 'informes:reporte' i.slug %}">
+    <i class="bi {{ i.icono }}"></i>
+    <strong>{{ i.titulo }}</strong>
+    <p>{{ i.descripcion }}</p>
+  </a>
+  {% endfor %}
+</section>
+
+{% if recientes %}
+<section class="detail-panel">
+  <div class="panel-heading"><h2>Generados recientemente</h2>{% if perms.informes.view_registroinforme %}<a class="text-link" href="{% url 'informes:historial' %}">Ver historial</a>{% endif %}</div>
+  <ul class="inf-recientes">
+    {% for r in recientes %}
+    <li><span>{{ r.titulo }}{% if r.comunidad %} · {{ r.comunidad.nombre }}{% endif %}{% if r.periodo %} · {{ r.periodo }}{% endif %}</span><small>{{ r.get_formato_display }} · {{ r.creado|date:'d-m-Y H:i' }}</small></li>
+    {% endfor %}
+  </ul>
+</section>
+{% endif %}
+{% endblock %}
