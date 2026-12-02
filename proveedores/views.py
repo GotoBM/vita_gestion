@@ -63,7 +63,7 @@ def lista(request):
     if comunidad_id:
         proveedores = proveedores.filter(comunidades__id=comunidad_id)
 
-    page_obj = Paginator(proveedores.distinct(), 12).get_page(request.GET.get('page'))
+    page_obj = Paginator(proveedores.distinct().order_by('nombre', 'pk'), 12).get_page(request.GET.get('page'))
     for p in page_obj:
         notas = [n for n in (p.nota_cumplimiento, p.nota_calidad) if n is not None]
         p.nota_media = round(sum(notas) / len(notas), 1) if notas else None

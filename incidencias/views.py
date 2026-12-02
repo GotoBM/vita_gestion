@@ -92,7 +92,7 @@ def lista(request):
 
     filtros = request.GET.copy()
     filtros.pop('page', None)
-    page_obj = Paginator(incidencias, 15).get_page(request.GET.get('page'))
+    page_obj = Paginator(incidencias.order_by('-fecha_reporte', '-id'), 15).get_page(request.GET.get('page'))
     return render(request, 'incidencias/lista.html', {
         'incidencias': page_obj, 'page_obj': page_obj, 'total': page_obj.paginator.count,
         'q': q, 'comunidad_id': comunidad_id, 'estado': estado, 'prioridad': prioridad, 'categoria': categoria,

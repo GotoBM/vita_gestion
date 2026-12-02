@@ -40,7 +40,7 @@ Los roles se definen en `accesos/roles.py` como grupos de Django. Se sincronizan
 
 ## Tecnologías
 
-- Python 3.11 y Django 4.2
+- Python 3.11 y Django 5.2 LTS
 - SQLite en desarrollo
 - Plantillas de Django con HTML, CSS propio y JavaScript sin frameworks
 - Bootstrap Icons

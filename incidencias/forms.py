@@ -51,7 +51,7 @@ class EntradaMultiplesArchivos(forms.ClearableFileInput):
 
 
 class CampoMultiplesFotos(forms.FileField):
-    """Campo que acepta varios archivos a la vez (patrón recomendado por Django 4.2).
+    """Campo que acepta varios archivos a la vez (patrón recomendado en la documentación de Django).
 
     Por defecto solo imágenes; con `permitir_pdf=True` acepta también certificados en PDF.
     """
