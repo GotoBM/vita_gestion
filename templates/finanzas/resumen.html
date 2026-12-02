@@ -1,0 +1,80 @@
+{% extends 'admin_vita/base_admin.html' %}
+{% load finanzas_tags %}
+{% block title %}Finanzas{% endblock %}
+{% block breadcrumb %}Finanzas{% endblock %}
+{% block content %}
+{% include 'finanzas/_encabezado.html' with titulo_pagina='Finanzas' %}
+
+<section class="stats-grid" aria-label="Indicadores financieros">
+  <div class="stat-card">
+    <div class="stat-top"><span class="stat-label">Ingresos</span><span class="stat-icon sage"><i class="bi bi-arrow-down-left"></i></span></div>
+    <strong class="stat-value fin-valor">{{ totales.ingresos|clp }}</strong><p class="stat-detail">Cobrado: {{ totales.cobrado|clp }}</p>
+  </div>
+  <div class="stat-card">
+    <div class="stat-top"><span class="stat-label">Egresos</span><span class="stat-icon terracotta"><i class="bi bi-arrow-up-right"></i></span></div>
+    <strong class="stat-value fin-valor">{{ totales.egresos|clp }}</strong><p class="stat-detail">Pagado: {{ totales.pagado|clp }}</p>
+  </div>
+  <div class="stat-card">
+    <div class="stat-top"><span class="stat-label">Resultado</span><span class="stat-icon olive"><i class="bi bi-scale"></i></span></div>
+    <strong class="stat-value fin-valor {% if totales.saldo < 0 %}fin-negativo{% endif %}">{{ totales.saldo|clp }}</strong><p class="stat-detail">Ingresos menos egresos del período</p>
+  </div>
+  <a class="stat-card op-stat" href="{% url 'finanzas:pendientes' %}?{{ comunidad_qs }}&vencidos=1">
+    <div class="stat-top"><span class="stat-label">Vencidos</span><span class="stat-icon neutral"><i class="bi bi-exclamation-triangle"></i></span></div>
+    <strong class="stat-value">{{ pendientes.vencidos }}</strong><p class="stat-detail">Por pagar {{ pendientes.por_pagar_vencido|clp }} · por cobrar {{ pendientes.por_cobrar_vencido|clp }}</p>
+  </a>
+</section>
+
+<div class="fin-columnas">
+  <section class="detail-panel">
+    <div class="panel-heading"><h2>Por categoría</h2><span class="result-count">{{ totales.cantidad }} movimiento{{ totales.cantidad|pluralize }}</span></div>
+    {% if categorias.ingreso or categorias.egreso %}
+      <h3 class="fin-subtitulo">Ingresos</h3>
+      <ul class="fin-barras">
+        {% for f in categorias.ingreso %}
+        <li><span>{{ f.categoria__nombre }}</span><strong>{{ f.total|clp }}</strong><i class="fin-barra ingreso" style="width:{{ f.total|porcentaje:totales.ingresos|default:0 }}%"></i></li>
+        {% empty %}<li class="op-muted">Sin ingresos en el período.</li>{% endfor %}
+      </ul>
+      <h3 class="fin-subtitulo">Egresos</h3>
+      <ul class="fin-barras">
+        {% for f in categorias.egreso %}
+        <li><span>{{ f.categoria__nombre }}</span><strong>{{ f.total|clp }}</strong><i class="fin-barra egreso" style="width:{{ f.total|porcentaje:totales.egresos|default:0 }}%"></i></li>
+        {% empty %}<li class="op-muted">Sin egresos en el período.</li>{% endfor %}
+      </ul>
+    {% else %}
+      <p class="op-muted">No hay movimientos en {{ periodo.etiqueta|lower }}.</p>
+    {% endif %}
+  </section>
+
+  {% if presupuesto is not None %}
+  <section class="detail-panel">
+    <div class="panel-heading"><h2>Presupuesto versus real</h2><a class="text-link" href="{% url 'finanzas:presupuesto' %}?{{ seleccion_qs }}">Ver detalle</a></div>
+    {% if presupuesto %}
+    <ul class="fin-ejecucion">
+      {% for f in presupuesto %}
+      <li class="{% if f.alerta %}is-alerta{% endif %}">
+        <div><span>{{ f.categoria.nombre }}</span><small>{{ f.real|clp }} de {{ f.presupuesto|clp }}{% if f.ejecucion is not None %} · {{ f.ejecucion }}%{% else %} · sin presupuesto{% endif %}</small></div>
+        <i class="fin-avance"><b class="{{ f.categoria.tipo }}" style="width:{{ f.barra }}%"></b></i>
+      </li>
+      {% endfor %}
+    </ul>
+    <p class="op-muted fin-nota">{% if periodo.anual %}Presupuesto anual.{% else %}Presupuesto mensual = anual ÷ 12.{% endif %} En egresos se destaca lo que supera el 100%; en ingresos, lo que no llega al 90%.</p>
+    {% else %}
+    <p class="op-muted">No hay presupuesto cargado para {{ periodo.anio }}.{% if comunidad and perms.finanzas.change_presupuestolinea %} <a class="text-link" href="{% url 'finanzas:presupuesto' %}?{{ seleccion_qs }}">Cargarlo</a>{% endif %}</p>
+    {% endif %}
+  </section>
+  {% endif %}
+</div>
+
+<section class="detail-panel fin-recientes">
+  <div class="panel-heading"><h2>Últimos movimientos</h2><a class="text-link" href="{% url 'finanzas:movimientos' %}?{{ seleccion_qs }}">Ver todos</a></div>
+  {% if recientes %}
+    {% with movimientos=recientes %}{% include 'finanzas/_tabla_movimientos.html' %}{% endwith %}
+  {% else %}
+  <div class="community-empty compact">
+    <i class="bi bi-wallet2"></i>
+    <h2>Aún no hay movimientos</h2>
+    <p>Regístralos a mano o importa una exportación CSV de ComunidadFeliz, Swappi o una planilla propia.</p>
+  </div>
+  {% endif %}
+</section>
+{% endblock %}

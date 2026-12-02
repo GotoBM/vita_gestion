@@ -1,0 +1,42 @@
+{% extends 'admin_vita/base_admin.html' %}
+{% load finanzas_tags %}
+{% block title %}Ingresos y egresos · Finanzas{% endblock %}
+{% block breadcrumb %}<a href="{% url 'finanzas:resumen' %}">Finanzas</a> / Ingresos y egresos{% endblock %}
+{% block content %}
+{% include 'finanzas/_encabezado.html' with titulo_pagina='Ingresos y egresos' %}
+
+<div class="community-toolbar">
+  <form method="get" class="community-filters">
+    {% if comunidad %}<input type="hidden" name="comunidad" value="{{ comunidad.pk }}">{% endif %}
+    <input type="hidden" name="periodo" value="{{ periodo.valor }}">
+    <input type="search" name="q" value="{{ filtros.q }}" placeholder="Descripción, N° documento, proveedor o unidad" aria-label="Buscar movimientos">
+    <select name="tipo" aria-label="Tipo">
+      <option value="">Ingresos y egresos</option>
+      {% for valor, nombre in tipos %}<option value="{{ valor }}" {% if filtros.tipo == valor %}selected{% endif %}>{{ nombre }}s</option>{% endfor %}
+    </select>
+    <select name="categoria" aria-label="Categoría">
+      <option value="">Todas las categorías</option>
+      {% for c in categorias %}<option value="{{ c.pk }}" {% if filtros.categoria == c.pk %}selected{% endif %}>{{ c.get_tipo_display }} · {{ c.nombre }}</option>{% endfor %}
+    </select>
+    <select name="estado" aria-label="Estado">
+      <option value="">Todos los estados</option>
+      {% for valor, nombre in estados %}<option value="{{ valor }}" {% if filtros.estado == valor %}selected{% endif %}>{{ nombre }}</option>{% endfor %}
+    </select>
+    <button class="button-secondary" type="submit"><i class="bi bi-search"></i> Filtrar</button>
+    {% if filtros %}<a class="text-link" href="?{{ seleccion_qs }}">Limpiar</a>{% endif %}
+  </form>
+  {% if perms.finanzas.exportar_movimiento and total %}<a class="button-secondary" href="{% url 'finanzas:exportar' %}?{{ export_qs }}"><i class="bi bi-filetype-csv"></i> Exportar CSV</a>{% endif %}
+</div>
+
+<p class="result-count fin-sumas">{{ total }} movimiento{{ total|pluralize }} · Ingresos <strong class="fin-ingreso">{{ sumas.ingresos|clp }}</strong> · Egresos <strong class="fin-egreso">{{ sumas.egresos|clp }}</strong> <small>(sin anulados)</small></p>
+
+{% if movimientos %}
+  {% include 'finanzas/_tabla_movimientos.html' with con_vence=True %}
+{% else %}
+<div class="community-empty">
+  <i class="bi bi-wallet2"></i>
+  <h2>No hay movimientos en {{ periodo.etiqueta|lower }}</h2>
+  <p>{% if filtros %}Prueba con otros filtros.{% else %}Cambia el período o registra el primero.{% endif %}</p>
+</div>
+{% endif %}
+{% endblock %}

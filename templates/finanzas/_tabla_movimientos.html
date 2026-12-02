@@ -1,0 +1,42 @@
+{% load finanzas_tags %}
+<div class="table-wrap op-table-wrap">
+  <table class="vita-table fin-tabla">
+    <thead><tr><th>Fecha</th><th>Movimiento</th>{% if not comunidad %}<th>Comunidad</th>{% endif %}<th>Categoría</th>{% if con_vence %}<th>Vence</th>{% endif %}<th class="fin-num">Monto</th><th>Estado</th>{% if con_acciones %}<th><span class="visually-hidden">Acciones</span></th>{% endif %}</tr></thead>
+    <tbody>
+      {% for m in movimientos %}
+      <tr class="{% if m.estado == 'anulado' %}is-anulado{% endif %}">
+        <td>{{ m.fecha|date:'d-m-Y' }}</td>
+        <td>
+          <a class="fin-mov" href="{% url 'finanzas:detalle' m.pk %}">
+            <strong>{{ m.descripcion }}</strong>
+            <small>{{ m.codigo }}{% if m.unidad %} · Unidad {{ m.unidad.identificador }}{% endif %}{% if m.proveedor %} · {{ m.proveedor.nombre_visible }}{% endif %}{% if m.numero_documento %} · N° {{ m.numero_documento }}{% endif %}{% if m.origen == 'importado' %} · <span class="fin-origen" title="Importado">importado</span>{% endif %}</small>
+          </a>
+        </td>
+        {% if not comunidad %}<td>{{ m.comunidad.nombre }}</td>{% endif %}
+        <td>{{ m.categoria.nombre }}</td>
+        {% if con_vence %}<td>{% if m.vence %}<span class="{% if m.vencido %}fin-vencido{% endif %}">{{ m.vence|date:'d-m-Y' }}</span>{% if m.vencido %}<br><small class="fin-vencido">{{ m.dias_vencido }} día{{ m.dias_vencido|pluralize }} de atraso</small>{% endif %}{% else %}<span class="op-muted">—</span>{% endif %}</td>{% endif %}
+        <td class="fin-num fin-{{ m.tipo }}">{% if m.tipo == 'egreso' %}−{% else %}+{% endif %}{{ m.monto|clp }}</td>
+        <td><span class="op-estado fin-estado-{{ m.estado }}">{% if m.estado == 'pagado' and m.tipo == 'ingreso' %}Cobrado{% else %}{{ m.get_estado_display }}{% endif %}</span></td>
+        {% if con_acciones %}
+        <td>
+          {% if perms.finanzas.change_movimiento and m.estado == 'pendiente' %}
+          <form method="post" action="{% url 'finanzas:pagar' m.pk %}" class="fin-pagar">{% csrf_token %}
+            <input type="hidden" name="volver" value="{{ request.get_full_path }}">
+            <input type="hidden" name="fecha_pago" value="{{ hoy|date:'Y-m-d' }}">
+            <button class="text-link" type="submit">{% if m.tipo == 'ingreso' %}Marcar cobrado{% else %}Marcar pagado{% endif %}</button>
+          </form>
+          {% endif %}
+        </td>
+        {% endif %}
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% if page_obj.has_other_pages %}
+<nav class="community-pagination" aria-label="Paginación">
+  {% if page_obj.has_previous %}<a href="?{{ seleccion_qs }}&{{ filtros_qs }}&page={{ page_obj.previous_page_number }}"><i class="bi bi-chevron-left"></i> Anterior</a>{% else %}<span class="disabled"><i class="bi bi-chevron-left"></i> Anterior</span>{% endif %}
+  <span class="pagination-info">Página {{ page_obj.number }} de {{ page_obj.paginator.num_pages }}</span>
+  {% if page_obj.has_next %}<a href="?{{ seleccion_qs }}&{{ filtros_qs }}&page={{ page_obj.next_page_number }}">Siguiente <i class="bi bi-chevron-right"></i></a>{% else %}<span class="disabled">Siguiente <i class="bi bi-chevron-right"></i></span>{% endif %}
+</nav>
+{% endif %}

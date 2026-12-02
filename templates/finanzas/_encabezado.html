@@ -1,0 +1,45 @@
+<section class="page-heading">
+  <div>
+    <p class="eyebrow">FINANZAS · SOLO ADMINISTRACIÓN</p>
+    <h1>{{ titulo_pagina }}</h1>
+    <p class="page-subtitle">{% if comunidad %}{{ comunidad.nombre }}{% else %}Todas tus comunidades{% endif %}{% if seccion != 'pendientes' and seccion != 'importar' and seccion != 'bitacora' %} · {{ periodo.etiqueta }}{% endif %}{% if not ve_remuneraciones %} · <span title="Requiere un permiso específico">sin remuneraciones</span>{% endif %}</p>
+  </div>
+  <div class="inc-heading-actions">
+    {% if perms.finanzas.importar_movimiento %}<a class="button-secondary" href="{% url 'finanzas:importar' %}{% if comunidad %}?comunidad={{ comunidad.pk }}{% endif %}"><i class="bi bi-upload"></i> Importar</a>{% endif %}
+    {% if perms.finanzas.add_movimiento %}<a class="button-primary" href="{% url 'finanzas:crear' %}{% if comunidad %}?comunidad={{ comunidad.pk }}{% endif %}"><i class="bi bi-plus-lg"></i> Registrar movimiento</a>{% endif %}
+  </div>
+</section>
+
+{% for message in messages %}<div class="vita-message{% if message.tags == 'error' %} is-error{% endif %}">{{ message }}</div>{% endfor %}
+
+<nav class="pv-tabs" aria-label="Secciones de finanzas">
+  <a href="{% url 'finanzas:resumen' %}?{{ seleccion_qs }}" class="{% if seccion == 'resumen' %}is-current{% endif %}">Resumen</a>
+  <a href="{% url 'finanzas:movimientos' %}?{{ seleccion_qs }}" class="{% if seccion == 'movimientos' %}is-current{% endif %}">Ingresos y egresos</a>
+  <a href="{% url 'finanzas:pendientes' %}?{{ seleccion_qs }}" class="{% if seccion == 'pendientes' %}is-current{% endif %}">Por pagar y cobrar</a>
+  <a href="{% url 'finanzas:gastos' %}?{{ seleccion_qs }}" class="{% if seccion == 'gastos' %}is-current{% endif %}">Gastos comunes</a>
+  {% if perms.finanzas.view_presupuestolinea %}<a href="{% url 'finanzas:presupuesto' %}?{{ seleccion_qs }}" class="{% if seccion == 'presupuesto' %}is-current{% endif %}">Presupuesto</a>{% endif %}
+  {% if perms.finanzas.importar_movimiento %}<a href="{% url 'finanzas:importar' %}?{{ seleccion_qs }}" class="{% if seccion == 'importar' %}is-current{% endif %}">Importaciones</a>{% endif %}
+  {% if perms.finanzas.view_registrofinanzas %}<a href="{% url 'finanzas:bitacora' %}?{{ seleccion_qs }}" class="{% if seccion == 'bitacora' %}is-current{% endif %}">Bitácora</a>{% endif %}
+</nav>
+
+<form method="get" class="fin-selector">
+  {% for k, v in extra_get.items %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endfor %}
+  <label class="fin-campo"><span>Comunidad</span>
+    <select name="comunidad" onchange="this.form.submit()">
+      <option value="">Todas mis comunidades</option>
+      {% for c in comunidades %}<option value="{{ c.pk }}" {% if comunidad.pk == c.pk %}selected{% endif %}>{{ c.nombre }}</option>{% endfor %}
+    </select>
+  </label>
+  {% if not sin_periodo %}
+  <div class="fin-periodo" role="group" aria-label="Período">
+    <a class="fin-flecha" href="?{% if comunidad %}comunidad={{ comunidad.pk }}&{% endif %}periodo={{ periodo_anterior }}" aria-label="Período anterior"><i class="bi bi-chevron-left"></i></a>
+    <strong>{{ periodo.etiqueta }}</strong>
+    <a class="fin-flecha" href="?{% if comunidad %}comunidad={{ comunidad.pk }}&{% endif %}periodo={{ periodo_siguiente }}" aria-label="Período siguiente"><i class="bi bi-chevron-right"></i></a>
+    <span class="fin-modo">
+      <a href="?{% if comunidad %}comunidad={{ comunidad.pk }}&{% endif %}periodo={% if periodo.anual %}{{ periodo.anio }}-{{ mes_actual|slice:'5:' }}{% else %}{{ periodo.valor }}{% endif %}" class="{% if not periodo.anual %}is-current{% endif %}">Mes</a>
+      <a href="?{% if comunidad %}comunidad={{ comunidad.pk }}&{% endif %}periodo={{ periodo.anio }}" class="{% if periodo.anual %}is-current{% endif %}">Año</a>
+    </span>
+    <input type="hidden" name="periodo" value="{{ periodo.valor }}">
+  </div>
+  {% endif %}
+</form>

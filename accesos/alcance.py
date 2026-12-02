@@ -154,6 +154,16 @@ def comunicados_de(usuario):
                     'comunicaciones.view_comunicado').distinct()
 
 
+def movimientos_de(usuario):
+    from finanzas.models import Movimiento
+    # Finanzas es solo administrativo: nada "asignado" se ve fuera de las comunidades propias,
+    # y las remuneraciones exigen un permiso aparte.
+    consulta = visibles(usuario, Movimiento.objects.all(), 'comunidad', None, 'finanzas.view_movimiento')
+    if not usuario.has_perm('finanzas.ver_remuneraciones'):
+        consulta = consulta.exclude(categoria__restringida=True)
+    return consulta
+
+
 def limitar_unidades(form, usuario, campo='unidad'):
     if campo in form.fields and not es_global(usuario):
         form.fields[campo].queryset = form.fields[campo].queryset.filter(comunidad__pk__in=ids_comunidades(usuario))

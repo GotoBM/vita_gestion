@@ -134,10 +134,10 @@
                 ADMINISTRACIÓN
             </span>
 
-            {% if user.is_superuser or perms.accesos.gestionar_usuarios %}
+            {% if perms.finanzas.view_movimiento %}
             <a
                 class="nav-link {% if admin_section == 'finanzas' %}active{% endif %}"
-                href="{% url 'servicios:admin_module' 'finanzas' %}">
+                href="{% url 'finanzas:resumen' %}">
 
                 <i class="bi bi-wallet2"></i>
                 <span>Finanzas</span>

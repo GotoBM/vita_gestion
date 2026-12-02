@@ -1,0 +1,73 @@
+{% extends 'admin_vita/base_admin.html' %}
+{% block title %}{{ titulo }} · Finanzas{% endblock %}
+{% block breadcrumb %}<a href="{% url 'finanzas:resumen' %}">Finanzas</a> / {% if mov %}<a href="{% url 'finanzas:detalle' mov.pk %}">{{ mov.codigo }}</a> / {% endif %}{{ titulo }}{% endblock %}
+{% block content %}
+<section class="page-heading">
+  <div>
+    <p class="eyebrow">FINANZAS{% if mov %} · {{ mov.codigo }}{% endif %}</p>
+    <h1>{{ titulo }}</h1>
+    <p class="page-subtitle">{% if mov and mov.origen == 'importado' %}Este movimiento se importó. Los cambios quedan registrados en la bitácora.{% else %}Ingreso o egreso de una comunidad. Los montos van en pesos, sin decimales.{% endif %}</p>
+  </div>
+  <a class="button-secondary" href="{% if mov %}{% url 'finanzas:detalle' mov.pk %}{% else %}{% url 'finanzas:movimientos' %}{% endif %}">Volver</a>
+</section>
+
+<form method="post" class="community-form" novalidate>
+  {% csrf_token %}
+  {% if form.non_field_errors %}<div class="form-errors">{{ form.non_field_errors }}</div>{% endif %}
+  <section class="form-section">
+    <div class="form-section-heading"><h2>Movimiento</h2></div>
+    <div class="form-grid">
+      {% include 'finanzas/_campo.html' with field=form.comunidad %}
+      {% include 'finanzas/_campo.html' with field=form.tipo %}
+      {% include 'finanzas/_campo.html' with field=form.categoria %}
+      {% include 'finanzas/_campo.html' with field=form.monto %}
+      {% include 'finanzas/_campo.html' with field=form.fecha %}
+      {% include 'finanzas/_campo.html' with field=form.descripcion ancho=True %}
+    </div>
+  </section>
+  <section class="form-section">
+    <div class="form-section-heading"><h2>Pago</h2><p>Si queda pendiente con fecha de vencimiento, aparece en «Por pagar y cobrar».</p></div>
+    <div class="form-grid">
+      {% include 'finanzas/_campo.html' with field=form.estado %}
+      {% include 'finanzas/_campo.html' with field=form.vence %}
+      {% include 'finanzas/_campo.html' with field=form.fecha_pago nota='Si lo dejas vacío, se usa la fecha de hoy.' %}
+    </div>
+  </section>
+  <section class="form-section">
+    <div class="form-section-heading"><h2>Relacionado con</h2><p>Opcional.</p></div>
+    <div class="form-grid">
+      {% include 'finanzas/_campo.html' with field=form.unidad %}
+      {% include 'finanzas/_campo.html' with field=form.proveedor %}
+      {% include 'finanzas/_campo.html' with field=form.numero_documento %}
+      {% include 'finanzas/_campo.html' with field=form.documento %}
+      {% include 'finanzas/_campo.html' with field=form.observaciones ancho=True %}
+    </div>
+  </section>
+  <div class="form-actions">
+    {% if not mov %}<button class="button-secondary" type="submit" name="otro" value="1">Guardar y registrar otro</button>{% endif %}
+    <button class="button-primary" type="submit"><i class="bi bi-check2"></i> Guardar</button>
+  </div>
+</form>
+
+{{ categorias_tipo|json_script:'categorias-tipo' }}
+<script>
+  (function () {
+    const tipos = JSON.parse(document.getElementById('categorias-tipo').textContent);
+    const tipo = document.getElementById('id_tipo');
+    const categoria = document.getElementById('id_categoria');
+    const estado = document.getElementById('id_estado');
+    const campoPago = document.getElementById('campo-fecha_pago');
+    function filtrar() {
+      Array.from(categoria.options).forEach(function (o) {
+        if (!o.value) return;
+        o.hidden = !!tipo.value && tipos[o.value] !== tipo.value;
+      });
+      if (categoria.selectedOptions[0] && categoria.selectedOptions[0].hidden) categoria.value = '';
+    }
+    function pago() { campoPago.hidden = estado.value !== 'pagado'; }
+    tipo.addEventListener('change', filtrar);
+    estado.addEventListener('change', pago);
+    filtrar(); pago();
+  })();
+</script>
+{% endblock %}

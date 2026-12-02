@@ -183,6 +183,15 @@
         </a>
         {% endif %}
 
+        {% if perms.finanzas.view_movimiento %}
+        <a href="{% url 'finanzas:pendientes' %}?vencidos=1" class="quick-card">
+            <span class="quick-icon terracotta"><i class="bi bi-wallet2"></i></span>
+            <strong>Finanzas</strong>
+            <small>{% if finanzas_vencidos %}{{ finanzas_vencidos }} pago{{ finanzas_vencidos|pluralize }} o cobro{{ finanzas_vencidos|pluralize }} vencido{{ finanzas_vencidos|pluralize }}{% else %}Sin pagos vencidos{% endif %}</small>
+            <i class="bi bi-arrow-up-right quick-arrow"></i>
+        </a>
+        {% endif %}
+
         {% if perms.residentes.add_residente %}
         <a href="{% url 'residentes:crear' %}" class="quick-card">
             <span class="quick-icon neutral"><i class="bi bi-person-plus"></i></span>

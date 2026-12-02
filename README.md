@@ -16,6 +16,7 @@ Proyecto Integrado · Analista Programador, INACAP (2026).
 | **Proveedores** | Directorio con RUT validado, documentos con vencimiento, evaluación de 1 a 5 y portal propio para el proveedor. |
 | **Documentos** | Biblioteca por comunidad con versiones, flujo de aprobación para documentos legales, financieros y comunicaciones, y alertas de vencimiento. |
 | **Comunicaciones** | Comunicados por portal y correo, con aprobación de los importantes, urgentes y masivos, publicación programada y registro de cada envío. |
+| **Finanzas** | Ingresos y egresos por comunidad, cuentas por pagar y cobrar, gastos comunes y morosidad por unidad, presupuesto anual contra lo real, importación CSV desde ComunidadFeliz o Swappi y exportación. |
 | **Usuarios y roles** | Cuatro roles, asignación de comunidades, activación y desactivación de cuentas, y auditoría de los cambios. |
 | **Dashboard** | Indicadores reales, actividad reciente y agenda con vencimientos de tareas, mantenciones, documentos y comunicados programados. |
 
@@ -27,15 +28,15 @@ Proyecto Integrado · Analista Programador, INACAP (2026).
 - **Validación del contenido real de los archivos.** Se revisan los *magic bytes*, no solo la extensión. Los DOCX y XLSX se abren para verificar su estructura y se rechazan si traen macros.
 - **Correos sin exponer datos personales.** Cada residente recibe un correo individual, nunca una lista compartida. La publicación programada no se duplica aunque se ejecute dos veces.
 - **Portal aislado para proveedores.** Un middleware mantiene a la cuenta del proveedor dentro de `/portal/`. El proveedor solo ve sus trabajos confirmados.
-- **Pruebas automatizadas.** 207 tests cubren flujos, permisos, alcance por comunidad y validación de archivos.
+- **Pruebas automatizadas.** 231 tests cubren flujos, permisos, alcance por comunidad y validación de archivos.
 
 ## Roles
 
 | Rol | Ve | Puede |
 |---|---|---|
-| Administrador general | Todas las comunidades | Todo, incluida la gestión de usuarios y la auditoría |
-| Administrador de comunidad | Sus comunidades asignadas | Gestionar residentes, tareas, incidencias, mantenciones, documentos y comunicados. También confirma, valida, aprueba y evalúa proveedores |
-| Personal administrativo | Sus comunidades asignadas | Registrar, editar y redactar comunicados. No confirma mantenciones, no valida cierres y no aprueba documentos ni comunicados importantes |
+| Administrador general | Todas las comunidades | Todo, incluida la gestión de usuarios, la auditoría y las remuneraciones |
+| Administrador de comunidad | Sus comunidades asignadas | Gestionar residentes, tareas, incidencias, mantenciones, documentos, comunicados y finanzas (incluidos presupuesto, importación y exportación). También confirma, valida, aprueba y evalúa proveedores |
+| Personal administrativo | Sus comunidades asignadas | Registrar, editar y redactar comunicados, y registrar movimientos financieros. No confirma mantenciones, no valida cierres y no aprueba documentos ni comunicados importantes |
 | Personal operativo | Solo lo que tiene asignado | Actualizar lo asignado y reportar incidencias |
 
 Los roles se definen en `accesos/roles.py` como grupos de Django. Se sincronizan en cada `migrate`, o a mano con `python manage.py sincronizar_roles`. Una cuenta sin rol solo ve lo que tiene asignado.
@@ -109,6 +110,7 @@ python manage.py test
 | `/gestion/proveedores/` | Proveedores |
 | `/gestion/documentos/` | Biblioteca documental |
 | `/gestion/comunicaciones/` | Comunicados (`?vista=lista` para el listado cronológico) |
+| `/gestion/finanzas/` | Finanzas: resumen, movimientos, por pagar y cobrar, gastos comunes, presupuesto e importación |
 | `/gestion/configuracion/usuarios/` | Usuarios, roles y auditoría |
 | `/portal/` | Portal del proveedor |
 
@@ -152,12 +154,20 @@ python manage.py test
 - Editar un comunicado pendiente o programado lo devuelve a borrador. Uno publicado ya no se edita: se archiva.
 - Un comunicado para varias comunidades lo ve el equipo de cada una, pero solo lo modifica quien tiene acceso a todas. Cada equipo ve solo los envíos de sus propios residentes.
 
+### Finanzas
+- Movimientos de ingreso y egreso en pesos chilenos, con categoría, vencimiento, unidad, proveedor y el documento de respaldo de la biblioteca. Estados: pendiente, pagado o cobrado, y anulado (con motivo; no se borran).
+- Resumen por mes o por año: ingresos, egresos, resultado, lo efectivamente cobrado y pagado, totales por categoría y presupuesto versus real.
+- Por pagar y cobrar con los vencidos y sus días de atraso. Gastos comunes del período por unidad, porcentaje de recaudación y morosidad acumulada.
+- Presupuesto anual por categoría. En la vista mensual se compara contra un doceavo y se alerta cuando un egreso supera el 100 % o un ingreso queda bajo el 90 %.
+- Importación de CSV exportados de ComunidadFeliz, Swappi o una planilla propia (plantilla descargable). Se valida el archivo completo antes de guardar, se informan los errores por fila y las filas ya importadas se omiten. No se asume ninguna API externa.
+- Las remuneraciones requieren el permiso `finanzas.ver_remuneraciones`: sin él no aparecen en listados, totales, exportaciones ni bitácora.
+- Toda acción queda en la bitácora del módulo, incluidas las exportaciones. El dashboard solo muestra la cantidad de vencidos, sin montos.
+
 ## Estado y próximos pasos
 
 Completado: los módulos de la tabla de funcionalidades, el sistema de roles y el aislamiento entre comunidades.
 
 Pendiente según la especificación:
-- Finanzas
 - Informes
 - Portales de Comité y de Residente
 - MFA para cuentas privilegiadas, exigido antes de pasar a producción

@@ -1,0 +1,57 @@
+{% extends 'admin_vita/base_admin.html' %}
+{% block title %}Importar · Finanzas{% endblock %}
+{% block breadcrumb %}<a href="{% url 'finanzas:resumen' %}">Finanzas</a> / Importaciones{% endblock %}
+{% block content %}
+{% include 'finanzas/_encabezado.html' with titulo_pagina='Importar movimientos' sin_periodo=True %}
+
+<div class="fin-columnas">
+  <form method="post" enctype="multipart/form-data" class="detail-panel" novalidate>
+    {% csrf_token %}
+    <div class="panel-heading"><h2>Subir archivo CSV</h2></div>
+    {% if errores %}
+    <div class="mt-aviso is-error fin-errores">
+      <i class="bi bi-x-octagon"></i>
+      <div><strong>No se importó nada.</strong> Corrige estas filas y vuelve a subir el archivo:
+        <ul>{% for e in errores %}<li>{{ e }}</li>{% endfor %}</ul>
+      </div>
+    </div>
+    {% endif %}
+    <div class="form-grid">
+      {% for field in form %}
+      <div class="form-field{% if field.name == 'archivo' %} field-wide{% endif %}">
+        <label for="{{ field.id_for_label }}">{{ field.label }} <span>*</span></label>{{ field }}{{ field.errors }}
+      </div>
+      {% endfor %}
+    </div>
+    <div class="form-actions"><button class="button-primary" type="submit"><i class="bi bi-upload"></i> Importar</button></div>
+  </form>
+
+  <section class="detail-panel fin-ayuda">
+    <div class="panel-heading"><h2>Formato</h2><a class="text-link" href="{% url 'finanzas:plantilla' %}"><i class="bi bi-download"></i> Descargar plantilla</a></div>
+    <p>Una fila por movimiento, separada por <code>;</code> o <code>,</code>. Columnas:</p>
+    <ul>
+      <li><code>fecha</code>, <code>tipo</code> (ingreso o egreso), <code>categoria</code>, <code>descripcion</code> y <code>monto</code> son obligatorias.</li>
+      <li><code>estado</code> (pendiente o pagado), <code>vence</code>, <code>fecha_pago</code>, <code>unidad</code> y <code>documento</code> son opcionales.</li>
+      <li><code>id</code> (o <code>folio</code>): el identificador en el sistema de origen. Evita importar dos veces la misma fila; sin él se compara el contenido.</li>
+    </ul>
+    <p class="op-muted">Fechas como 31-12-2026. Montos en pesos, con o sin puntos. La categoría debe coincidir con una de las configuradas.</p>
+    <p class="op-muted">Si una fila tiene errores no se importa ninguna. Cada movimiento importado queda marcado con su origen y la importación de la que viene. La conexión directa con ComunidadFeliz o Swappi queda pendiente hasta validar su API y los permisos con cada proveedor.</p>
+  </section>
+</div>
+
+<section class="detail-panel fin-recientes">
+  <div class="panel-heading"><h2>Importaciones anteriores</h2></div>
+  {% if importaciones %}
+  <div class="table-wrap op-table-wrap">
+    <table class="vita-table">
+      <thead><tr><th>Fecha</th><th>Comunidad</th><th>Origen</th><th>Archivo</th><th>Importadas</th><th>Omitidas (ya existían)</th><th>Por</th></tr></thead>
+      <tbody>
+        {% for i in importaciones %}
+        <tr><td>{{ i.creado|date:'d-m-Y H:i' }}</td><td>{{ i.comunidad.nombre }}</td><td>{{ i.get_fuente_display }}</td><td>{{ i.nombre_archivo }}</td><td>{{ i.importadas }}</td><td>{{ i.duplicadas }}</td><td>{{ i.creado_por.get_full_name|default:i.creado_por.username|default:'—' }}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}<p class="op-muted">Aún no hay importaciones.</p>{% endif %}
+</section>
+{% endblock %}

@@ -1,0 +1,72 @@
+{% extends 'admin_vita/base_admin.html' %}
+{% load finanzas_tags %}
+{% block title %}Gastos comunes · Finanzas{% endblock %}
+{% block breadcrumb %}<a href="{% url 'finanzas:resumen' %}">Finanzas</a> / Gastos comunes{% endblock %}
+{% block content %}
+{% include 'finanzas/_encabezado.html' with titulo_pagina='Gastos comunes y morosidad' %}
+
+<section class="stats-grid" aria-label="Gastos comunes">
+  <div class="stat-card">
+    <div class="stat-top"><span class="stat-label">Emitido</span><span class="stat-icon neutral"><i class="bi bi-receipt"></i></span></div>
+    <strong class="stat-value fin-valor">{{ gastos.emitido|clp }}</strong><p class="stat-detail">Cobros de {{ periodo.etiqueta|lower }}</p>
+  </div>
+  <div class="stat-card">
+    <div class="stat-top"><span class="stat-label">Recaudado</span><span class="stat-icon sage"><i class="bi bi-cash-coin"></i></span></div>
+    <strong class="stat-value fin-valor">{{ gastos.pagado|clp }}</strong><p class="stat-detail">{% if gastos.recaudacion is not None %}{{ gastos.recaudacion }}% de lo emitido{% else %}Sin cobros emitidos{% endif %}</p>
+  </div>
+  <div class="stat-card">
+    <div class="stat-top"><span class="stat-label">Pendiente del período</span><span class="stat-icon olive"><i class="bi bi-hourglass-split"></i></span></div>
+    <strong class="stat-value fin-valor">{{ gastos.pendiente|clp }}</strong><p class="stat-detail">Aún no pagado</p>
+  </div>
+  <div class="stat-card">
+    <div class="stat-top"><span class="stat-label">Deuda vencida total</span><span class="stat-icon terracotta"><i class="bi bi-exclamation-triangle"></i></span></div>
+    <strong class="stat-value fin-valor">{{ deuda_total|clp }}</strong><p class="stat-detail">{{ morosos|length }} unidad{{ morosos|length|pluralize:"es" }} con deuda (todos los períodos)</p>
+  </div>
+</section>
+
+<div class="fin-columnas">
+  <section class="detail-panel">
+    <div class="panel-heading"><h2>Unidades morosas</h2><span class="result-count">Cobros de gasto común vencidos y sin pagar</span></div>
+    {% if morosos %}
+    <div class="table-wrap op-table-wrap">
+      <table class="vita-table fin-tabla">
+        <thead><tr><th>Unidad</th><th class="fin-num">Deuda</th><th>Cuotas</th><th>Atraso</th></tr></thead>
+        <tbody>
+          {% for m in morosos %}
+          <tr>
+            <td><strong>{{ m.unidad__identificador }}</strong>{% if m.unidad__torre %} · torre {{ m.unidad__torre }}{% endif %}{% if not comunidad %}<br><small>{{ m.comunidad__nombre }}</small>{% endif %}</td>
+            <td class="fin-num fin-egreso">{{ m.deuda|clp }}</td>
+            <td>{{ m.cuotas }}</td>
+            <td><span class="{% if m.dias > 90 %}fin-vencido{% endif %}">{{ m.dias }} día{{ m.dias|pluralize }}</span><br><small>desde {{ m.desde|date:'d-m-Y' }}</small></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}<p class="op-muted">No hay unidades con gastos comunes vencidos.</p>{% endif %}
+  </section>
+
+  <section class="detail-panel">
+    <div class="panel-heading"><h2>Cobro de {{ periodo.etiqueta|lower }} por unidad</h2></div>
+    {% if gastos.filas %}
+    <div class="table-wrap op-table-wrap">
+      <table class="vita-table fin-tabla">
+        <thead><tr><th>Unidad</th><th class="fin-num">Emitido</th><th class="fin-num">Pagado</th><th class="fin-num">Pendiente</th></tr></thead>
+        <tbody>
+          {% for f in gastos.filas %}
+          <tr>
+            <td>{% if f.unidad %}<strong>{{ f.unidad__identificador }}</strong>{% if f.unidad__torre %} · torre {{ f.unidad__torre }}{% endif %}{% else %}<span class="op-muted">Sin unidad</span>{% endif %}{% if not comunidad %}<br><small>{{ f.comunidad__nombre }}</small>{% endif %}</td>
+            <td class="fin-num">{{ f.emitido|clp }}</td>
+            <td class="fin-num">{{ f.pagado|clp }}</td>
+            <td class="fin-num {% if f.pendiente %}fin-egreso{% endif %}">{{ f.pendiente|clp }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <p class="op-muted">No hay cobros de gastos comunes en {{ periodo.etiqueta|lower }}. Se registran como ingresos de la categoría «Gastos comunes», idealmente con su unidad, o se importan desde ComunidadFeliz.</p>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

@@ -1,0 +1,84 @@
+{% extends 'admin_vita/base_admin.html' %}
+{% load finanzas_tags %}
+{% block title %}{{ mov.codigo }} · Finanzas{% endblock %}
+{% block breadcrumb %}<a href="{% url 'finanzas:resumen' %}">Finanzas</a> / <a href="{% url 'finanzas:movimientos' %}?comunidad={{ mov.comunidad_id }}&periodo={{ mov.fecha|date:'Y-m' }}">Ingresos y egresos</a> / {{ mov.codigo }}{% endblock %}
+{% block content %}
+<section class="page-heading">
+  <div>
+    <p class="eyebrow">{{ mov.codigo }} · {{ mov.get_tipo_display|upper }} · {{ mov.categoria.nombre|upper }}</p>
+    <h1>{{ mov.descripcion }}</h1>
+    <p class="page-subtitle">{{ mov.comunidad.nombre }} · {{ mov.fecha|date:'d-m-Y' }}</p>
+  </div>
+  <div class="inc-heading-actions">
+    {% if puede_modificar and mov.estado != 'anulado' %}<a class="button-secondary" href="{% url 'finanzas:editar' mov.pk %}"><i class="bi bi-pencil"></i> Editar</a>{% endif %}
+  </div>
+</section>
+
+{% for message in messages %}<div class="vita-message{% if message.tags == 'error' %} is-error{% endif %}">{{ message }}</div>{% endfor %}
+
+{% if mov.estado == 'anulado' %}
+<div class="mt-aviso is-error"><i class="bi bi-slash-circle"></i><div><strong>Anulado.</strong> {{ mov.motivo_anulacion }} No suma en los totales.</div></div>
+{% elif mov.vencido %}
+<div class="mt-aviso is-error"><i class="bi bi-exclamation-triangle"></i><div><strong>Vencido hace {{ mov.dias_vencido }} día{{ mov.dias_vencido|pluralize }}</strong> (vencía el {{ mov.vence|date:'d-m-Y' }}).</div></div>
+{% endif %}
+
+<div class="resident-detail-grid com-detail-grid">
+  <div>
+    <section class="detail-panel fin-monto-panel">
+      <span class="fin-monto fin-{{ mov.tipo }}">{% if mov.tipo == 'egreso' %}−{% else %}+{% endif %}{{ mov.monto|clp }}</span>
+      <span class="op-estado fin-estado-{{ mov.estado }}">{% if mov.estado == 'pagado' and mov.tipo == 'ingreso' %}Cobrado{% else %}{{ mov.get_estado_display }}{% endif %}</span>
+      {% if puede_modificar and mov.estado == 'pendiente' %}
+      <form method="post" action="{% url 'finanzas:pagar' mov.pk %}" class="fin-pago-form">{% csrf_token %}
+        <label for="id_fecha_pago">{% if mov.tipo == 'ingreso' %}Cobrado el{% else %}Pagado el{% endif %}</label>{{ pago_form.fecha_pago }}
+        <button class="button-primary" type="submit"><i class="bi bi-check2"></i> {% if mov.tipo == 'ingreso' %}Marcar cobrado{% else %}Marcar pagado{% endif %}</button>
+      </form>
+      {% elif puede_modificar and mov.estado == 'pagado' %}
+      <form method="post" action="{% url 'finanzas:revertir_pago' mov.pk %}" class="fin-pago-form">{% csrf_token %}
+        <span class="op-muted">{% if mov.tipo == 'ingreso' %}Cobrado{% else %}Pagado{% endif %} el {{ mov.fecha_pago|date:'d-m-Y' }}.</span>
+        <button class="text-link" type="submit">Revertir</button>
+      </form>
+      {% endif %}
+    </section>
+
+    <section class="detail-panel">
+      <div class="panel-heading"><h2>Datos</h2></div>
+      <dl class="detail-list">
+        <div><dt>Comunidad</dt><dd>{{ mov.comunidad.nombre }}</dd></div>
+        <div><dt>Categoría</dt><dd>{{ mov.get_tipo_display }} · {{ mov.categoria.nombre }}</dd></div>
+        <div><dt>Fecha</dt><dd>{{ mov.fecha|date:'d-m-Y' }}</dd></div>
+        <div><dt>Vence</dt><dd>{{ mov.vence|date:'d-m-Y'|default:'Sin vencimiento' }}</dd></div>
+        {% if mov.unidad %}<div><dt>Unidad</dt><dd>{{ mov.unidad.identificador }}{% if mov.unidad.torre %} · torre {{ mov.unidad.torre }}{% endif %}</dd></div>{% endif %}
+        {% if mov.proveedor %}<div><dt>Proveedor</dt><dd>{% if perms.proveedores.view_proveedor %}<a class="op-link" href="{% url 'proveedores:detalle' mov.proveedor_id %}">{{ mov.proveedor.nombre_visible }}</a>{% else %}{{ mov.proveedor.nombre_visible }}{% endif %}</dd></div>{% endif %}
+        {% if mov.numero_documento %}<div><dt>N° de documento</dt><dd>{{ mov.numero_documento }}</dd></div>{% endif %}
+        {% if mov.documento %}<div><dt>Documento asociado</dt><dd><a class="op-link" href="{% url 'documentos:detalle' mov.documento_id %}">{{ mov.documento.codigo }} · {{ mov.documento.nombre }}</a></dd></div>{% endif %}
+        <div><dt>Origen</dt><dd>{% if mov.origen == 'importado' %}Importado{% if mov.importacion %} desde {{ mov.importacion.get_fuente_display }} · {{ mov.importacion.nombre_archivo }} · {{ mov.importacion.creado|date:'d-m-Y H:i' }}{% endif %}{% else %}Registro manual{% endif %}</dd></div>
+        <div><dt>Registrado por</dt><dd>{% if mov.creado_por %}{{ mov.creado_por.get_full_name|default:mov.creado_por.username }}{% else %}—{% endif %} · {{ mov.creado|date:'d-m-Y H:i' }}</dd></div>
+        {% if mov.observaciones %}<div><dt>Observaciones</dt><dd>{{ mov.observaciones|linebreaksbr }}</dd></div>{% endif %}
+      </dl>
+    </section>
+  </div>
+
+  <div>
+    {% if puede_modificar and mov.estado != 'anulado' %}
+    <section class="detail-panel">
+      <div class="panel-heading"><h2>Anular</h2></div>
+      <p class="op-muted">Los movimientos no se borran. Al anularlo deja de sumar en totales y presupuesto, y queda registrado quién lo hizo y por qué.</p>
+      <form method="post" action="{% url 'finanzas:anular' mov.pk %}" class="doc-rechazo">{% csrf_token %}
+        <input type="text" name="motivo" maxlength="300" placeholder="Motivo de la anulación" aria-label="Motivo de la anulación" required>
+        <button class="button-secondary" type="submit">Anular</button>
+      </form>
+    </section>
+    {% endif %}
+    <section class="detail-panel">
+      <div class="panel-heading"><h2>Historial</h2></div>
+      <ol class="op-timeline">
+        {% for h in historial %}
+        <li><strong>{{ h.accion }}</strong><small>{% if h.usuario %}{{ h.usuario.get_full_name|default:h.usuario.username }}{% else %}Sistema{% endif %} · {{ h.creado|date:'d-m-Y H:i' }}</small></li>
+        {% empty %}
+        <li><small>{% if mov.origen == 'importado' %}Importado; sin cambios posteriores.{% else %}Sin movimientos registrados.{% endif %}</small></li>
+        {% endfor %}
+      </ol>
+    </section>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,42 @@
+{% extends 'admin_vita/base_admin.html' %}
+{% load finanzas_tags %}
+{% block title %}Presupuesto · Finanzas{% endblock %}
+{% block breadcrumb %}<a href="{% url 'finanzas:resumen' %}">Finanzas</a> / Presupuesto{% endblock %}
+{% block content %}
+{% include 'finanzas/_encabezado.html' with titulo_pagina='Presupuesto' %}
+
+{% if not comunidad %}
+<div class="community-empty">
+  <i class="bi bi-buildings"></i>
+  <h2>Elige una comunidad</h2>
+  <p>Cada comunidad tiene su propio presupuesto anual. Selecciónala arriba para verlo o cargarlo.</p>
+</div>
+{% else %}
+<form method="post" class="detail-panel fin-presupuesto">
+  {% csrf_token %}
+  <div class="panel-heading">
+    <h2>{{ comunidad.nombre }} · {{ anio }}</h2>
+    <span class="result-count">Montos anuales en pesos. Lo real considera todo el año {{ anio }}.</span>
+  </div>
+  <div class="table-wrap op-table-wrap">
+    <table class="vita-table fin-tabla">
+      <thead><tr><th>Categoría</th><th class="fin-num">Presupuesto anual</th><th class="fin-num">Real {{ anio }}</th><th>Ejecución</th></tr></thead>
+      <tbody>
+        {% for titulo, filas in grupos %}
+        <tr class="fin-grupo"><td colspan="4">{{ titulo }} · presupuesto {% if forloop.first %}{{ totales_presupuesto.ingreso|clp }}{% else %}{{ totales_presupuesto.egreso|clp }}{% endif %}</td></tr>
+          {% for f in filas %}
+          <tr>
+            <td><label for="{{ f.campo.id_for_label }}">{{ f.categoria.nombre }}</label>{% if f.categoria.restringida %} <small class="op-muted">(restringida)</small>{% endif %}</td>
+            <td class="fin-num">{% if puede_editar %}{{ f.campo }}{{ f.campo.errors }}{% else %}{{ f.campo.value|clp }}{% endif %}</td>
+            <td class="fin-num">{{ f.real|clp }}</td>
+            <td class="{% if f.alerta %}fin-vencido{% endif %}">{% if f.ejecucion is not None %}{{ f.ejecucion }}%{% else %}—{% endif %}</td>
+          </tr>
+          {% endfor %}
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% if puede_editar %}<div class="form-actions"><button class="button-primary" type="submit"><i class="bi bi-check2"></i> Guardar presupuesto {{ anio }}</button></div>{% endif %}
+</form>
+{% endif %}
+{% endblock %}

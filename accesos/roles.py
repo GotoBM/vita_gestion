@@ -9,7 +9,7 @@ El *alcance* (qué comunidades ve cada persona) no depende del grupo sino del
 perfil: ver `accesos/alcance.py`.
 """
 
-APPS_GESTION = ['comunidades', 'residentes', 'operaciones', 'incidencias', 'mantenciones', 'proveedores', 'documentos', 'comunicaciones']
+APPS_GESTION = ['comunidades', 'residentes', 'operaciones', 'incidencias', 'mantenciones', 'proveedores', 'documentos', 'comunicaciones', 'finanzas']
 
 ADMIN_GENERAL = 'admin_general'
 ADMIN_COMUNIDAD = 'admin_comunidad'
@@ -27,10 +27,15 @@ ROLES = {
     },
     ADMIN_COMUNIDAD: {
         'nombre': 'Administrador de comunidad',
-        'descripcion': 'Gestiona por completo sus comunidades asignadas: residentes, tareas, incidencias, mantenciones, documentos y comunicados; confirma, valida y aprueba.',
+        'descripcion': 'Gestiona por completo sus comunidades asignadas: residentes, tareas, incidencias, mantenciones, documentos, comunicados y finanzas (sin remuneraciones); confirma, valida y aprueba.',
         'global': False,
         'apps_completas': ['residentes', 'operaciones', 'incidencias', 'mantenciones', 'documentos', 'comunicaciones'],
         'permisos': [
+            # Finanzas de sus comunidades, salvo remuneraciones (permiso específico).
+            'finanzas.view_movimiento', 'finanzas.add_movimiento', 'finanzas.change_movimiento',
+            'finanzas.importar_movimiento', 'finanzas.exportar_movimiento',
+            'finanzas.view_presupuestolinea', 'finanzas.add_presupuestolinea', 'finanzas.change_presupuestolinea',
+            'finanzas.view_categoriafinanciera', 'finanzas.view_importacion', 'finanzas.view_registrofinanzas',
             'comunidades.view_comunidad', 'comunidades.change_comunidad',
             'comunidades.view_unidad', 'comunidades.add_unidad', 'comunidades.change_unidad',
             'proveedores.view_proveedor', 'proveedores.view_documentoproveedor',
@@ -39,7 +44,7 @@ ROLES = {
     },
     ADMINISTRATIVO: {
         'nombre': 'Personal administrativo',
-        'descripcion': 'Registra y actualiza información de sus comunidades y redacta comunicados. No confirma mantenciones, no valida cierres ni aprueba documentos o comunicados importantes.',
+        'descripcion': 'Registra y actualiza información de sus comunidades y redacta comunicados y registra movimientos financieros. No confirma mantenciones, no valida cierres ni aprueba documentos o comunicados importantes.',
         'global': False,
         'apps_completas': [],
         'permisos': [
@@ -53,6 +58,8 @@ ROLES = {
             'proveedores.view_proveedor', 'proveedores.view_documentoproveedor', 'proveedores.view_evaluacionproveedor',
             'documentos.view_documento', 'documentos.add_documento', 'documentos.change_documento',
             'comunicaciones.view_comunicado', 'comunicaciones.add_comunicado', 'comunicaciones.change_comunicado',
+            'finanzas.view_movimiento', 'finanzas.add_movimiento', 'finanzas.change_movimiento',
+            'finanzas.view_presupuestolinea', 'finanzas.view_categoriafinanciera',
         ],
     },
     OPERATIVO: {

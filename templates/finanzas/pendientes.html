@@ -1,0 +1,46 @@
+{% extends 'admin_vita/base_admin.html' %}
+{% load finanzas_tags %}
+{% block title %}Por pagar y cobrar · Finanzas{% endblock %}
+{% block breadcrumb %}<a href="{% url 'finanzas:resumen' %}">Finanzas</a> / Por pagar y cobrar{% endblock %}
+{% block content %}
+{% include 'finanzas/_encabezado.html' with titulo_pagina='Por pagar y cobrar' sin_periodo=True %}
+
+<section class="stats-grid" aria-label="Pendientes">
+  <a class="stat-card op-stat" href="?{{ comunidad_qs }}&tipo=egreso">
+    <div class="stat-top"><span class="stat-label">Cuentas por pagar</span><span class="stat-icon terracotta"><i class="bi bi-receipt"></i></span></div>
+    <strong class="stat-value fin-valor">{{ resumen_pendientes.por_pagar|clp }}</strong><p class="stat-detail">Egresos pendientes</p>
+  </a>
+  <a class="stat-card op-stat" href="?{{ comunidad_qs }}&tipo=egreso&vencidos=1">
+    <div class="stat-top"><span class="stat-label">Por pagar vencido</span><span class="stat-icon neutral"><i class="bi bi-exclamation-triangle"></i></span></div>
+    <strong class="stat-value fin-valor">{{ resumen_pendientes.por_pagar_vencido|clp }}</strong><p class="stat-detail">Ya pasó su fecha</p>
+  </a>
+  <a class="stat-card op-stat" href="?{{ comunidad_qs }}&tipo=ingreso">
+    <div class="stat-top"><span class="stat-label">Por cobrar</span><span class="stat-icon sage"><i class="bi bi-cash-coin"></i></span></div>
+    <strong class="stat-value fin-valor">{{ resumen_pendientes.por_cobrar|clp }}</strong><p class="stat-detail">Ingresos pendientes</p>
+  </a>
+  <a class="stat-card op-stat" href="?{{ comunidad_qs }}&tipo=ingreso&vencidos=1">
+    <div class="stat-top"><span class="stat-label">Por cobrar vencido</span><span class="stat-icon olive"><i class="bi bi-hourglass-bottom"></i></span></div>
+    <strong class="stat-value fin-valor">{{ resumen_pendientes.por_cobrar_vencido|clp }}</strong><p class="stat-detail">Morosidad y cobros atrasados</p>
+  </a>
+</section>
+
+<div class="community-toolbar">
+  <div class="op-view-switch" role="group" aria-label="Tipo">
+    <a href="?{{ comunidad_qs }}{% if solo_vencidos %}&vencidos=1{% endif %}" class="{% if not tipo %}is-current{% endif %}">Todo</a>
+    <a href="?{{ comunidad_qs }}&tipo=egreso{% if solo_vencidos %}&vencidos=1{% endif %}" class="{% if tipo == 'egreso' %}is-current{% endif %}">Por pagar</a>
+    <a href="?{{ comunidad_qs }}&tipo=ingreso{% if solo_vencidos %}&vencidos=1{% endif %}" class="{% if tipo == 'ingreso' %}is-current{% endif %}">Por cobrar</a>
+  </div>
+  <a class="text-link" href="?{{ comunidad_qs }}{% if tipo %}&tipo={{ tipo }}{% endif %}{% if not solo_vencidos %}&vencidos=1{% endif %}">{% if solo_vencidos %}Ver todos los pendientes{% else %}Solo vencidos{% endif %}</a>
+</div>
+<p class="result-count fin-sumas">{{ total }} pendiente{{ total|pluralize }}, ordenados por fecha de vencimiento.</p>
+
+{% if movimientos %}
+  {% include 'finanzas/_tabla_movimientos.html' with con_vence=True con_acciones=True %}
+{% else %}
+<div class="community-empty">
+  <i class="bi bi-check2-circle"></i>
+  <h2>No hay pendientes</h2>
+  <p>{% if solo_vencidos %}Nada vencido por ahora.{% else %}Todo está pagado y cobrado.{% endif %}</p>
+</div>
+{% endif %}
+{% endblock %}

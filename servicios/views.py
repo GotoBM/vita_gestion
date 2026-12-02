@@ -400,6 +400,12 @@ def dashboard_vita(request):
         ]
     agenda.sort(key=lambda a: a['fecha'])
 
+    # Finanzas: solo un indicador de cantidad, sin montos ni detalle (decisión del proyecto).
+    finanzas_vencidos = 0
+    if u.has_perm('finanzas.view_movimiento'):
+        from accesos.alcance import movimientos_de
+        finanzas_vencidos = movimientos_de(u).filter(estado='pendiente', vence__lt=hoy).count()
+
     context = {
         'admin_section': 'inicio',
 
@@ -448,6 +454,7 @@ def dashboard_vita(request):
             },
         ],
 
+        'finanzas_vencidos': finanzas_vencidos,
         'activities': actividad[:6],
         'upcoming': agenda[:6],
     }
