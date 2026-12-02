@@ -1,0 +1,156 @@
+{% extends 'admin_vita/base_admin.html' %}
+{% block title %}{{ com.codigo }} · {{ com.titulo }}{% endblock %}
+{% block breadcrumb %}<a href="{% url 'comunicaciones:lista' %}">Comunicaciones</a> / {{ com.codigo }}{% endblock %}
+{% block content %}
+<section class="page-heading">
+  <div>
+    <p class="eyebrow">{{ com.codigo }} · {{ com.get_tipo_display|upper }}</p>
+    <h1>{{ com.titulo }}</h1>
+    <p class="page-subtitle">{% for c in com.comunidades.all %}<a class="op-link" href="{% url 'comunicaciones:lista' %}?comunidad={{ c.pk }}">{{ c.nombre }}</a>{% if not forloop.last %} · {% endif %}{% endfor %}</p>
+  </div>
+  <div class="inc-heading-actions">
+    {% if puede_modificar and com.editable %}<a class="button-secondary" href="{% url 'comunicaciones:editar' com.pk %}"><i class="bi bi-pencil"></i> Editar</a>{% endif %}
+  </div>
+</section>
+
+{% for message in messages %}<div class="vita-message{% if message.tags == 'error' %} is-error{% endif %}">{{ message }}</div>{% endfor %}
+
+{% if com.estado == 'borrador' %}
+  {% if com.motivo_rechazo %}
+  <div class="mt-aviso is-error"><i class="bi bi-x-octagon"></i><div><strong>Rechazado:</strong> {{ com.motivo_rechazo }}{% if puede_modificar %} Corrígelo y vuelve a enviarlo.{% endif %}</div></div>
+  {% endif %}
+  {% if puede_modificar %}
+  <div class="mt-aviso com-envio-panel">
+    <i class="bi bi-send"></i>
+    <div>
+      <strong>Borrador.</strong>
+      {% if destinatarios.total %}Le llegará a <strong>{{ destinatarios.total }} residente{{ destinatarios.total|pluralize }}</strong>{% if com.canal_correo %}: {{ destinatarios.con_correo }} con correo{% if destinatarios.sin_correo %} y {{ destinatarios.sin_correo }} sin correo registrado (solo lo verán en el portal){% endif %}{% endif %}.
+      {% else %}<span class="com-alerta">Con estos filtros no hay residentes activos que lo reciban.</span>{% endif %}
+      {% if com.requiere_aprobacion %}<br><small>Requiere aprobación: {{ com.motivos_aprobacion|join:', ' }}.</small>{% endif %}
+    </div>
+    <div class="mt-revision-actions">
+      <form method="post" action="{% url 'comunicaciones:enviar' com.pk %}">{% csrf_token %}
+        <button class="button-primary" type="submit" {% if not destinatarios.total and com.canal_correo and not com.canal_portal %}disabled{% endif %}>
+          {% if com.requiere_aprobacion and not puede_aprobar %}<i class="bi bi-send"></i> Enviar a aprobación{% elif com.publicar_en %}<i class="bi bi-calendar-check"></i> Programar{% else %}<i class="bi bi-megaphone"></i> Publicar ahora{% endif %}
+        </button>
+      </form>
+    </div>
+  </div>
+  {% endif %}
+{% elif com.estado == 'pendiente' %}
+<div class="mt-aviso">
+  <i class="bi bi-hourglass-split"></i>
+  <div><strong>Pendiente de aprobación</strong> ({{ com.motivos_aprobacion|join:', ' }}). Le llegará a {{ destinatarios.total }} residente{{ destinatarios.total|pluralize }}{% if com.publicar_en %}; programado para el {{ com.publicar_en|date:'d-m-Y H:i' }}{% endif %}.</div>
+  {% if puede_aprobar %}
+  <div class="mt-revision-actions">
+    <form method="post" action="{% url 'comunicaciones:aprobar' com.pk %}">{% csrf_token %}<button class="button-primary" type="submit"><i class="bi bi-check2"></i> Aprobar{% if not com.publicar_en %} y publicar{% endif %}</button></form>
+    <form method="post" action="{% url 'comunicaciones:rechazar' com.pk %}" class="doc-rechazo">{% csrf_token %}
+      <input type="text" name="motivo" maxlength="300" placeholder="Motivo del rechazo" aria-label="Motivo del rechazo" required>
+      <button class="button-secondary" type="submit">Rechazar</button>
+    </form>
+  </div>
+  {% endif %}
+</div>
+{% elif com.estado == 'programado' %}
+<div class="mt-aviso"><i class="bi bi-calendar-event"></i><div><strong>Programado</strong> para el {{ com.publicar_en|date:'d-m-Y' }} a las {{ com.publicar_en|date:'H:i' }}. Se publicará solo{% if com.canal_correo %} y se enviarán los correos{% endif %}. Le llegará a {{ destinatarios.total }} residente{{ destinatarios.total|pluralize }}.</div></div>
+{% elif com.estado == 'publicado' %}
+<div class="mt-aviso com-ok"><i class="bi bi-check2-circle"></i><div><strong>Publicado</strong> el {{ com.publicado_en|date:'d-m-Y H:i' }}{% if com.expirado %} · <span class="com-alerta">dejó de estar vigente el {{ com.expira|date:'d-m-Y' }}</span>{% elif com.expira %} · visible hasta el {{ com.expira|date:'d-m-Y' }}{% endif %}.</div></div>
+{% elif com.estado == 'archivado' %}
+<div class="mt-aviso"><i class="bi bi-archive"></i><div><strong>Archivado.</strong> Se conserva con su historial y sus envíos, pero ya no se muestra a los residentes.</div></div>
+{% elif com.estado == 'cancelado' %}
+<div class="mt-aviso is-error"><i class="bi bi-slash-circle"></i><div><strong>Cancelado.</strong> No se publicó ni se envió.</div></div>
+{% endif %}
+
+<div class="resident-detail-grid com-detail-grid">
+  <div>
+    <section class="detail-panel">
+      <div class="panel-heading"><h2>Mensaje</h2>{% if com.prioridad != 'normal' %}<span class="com-prioridad-{{ com.prioridad }}">{{ com.get_prioridad_display }}</span>{% endif %}</div>
+      <div class="com-contenido">{{ com.contenido|linebreaks }}</div>
+      {% if com.adjuntos.all %}
+      <ul class="com-adjuntos">
+        {% for a in com.adjuntos.all %}
+        <li>
+          <i class="bi {{ a.icono }}"></i>
+          <a class="text-link" href="{% url 'comunicaciones:adjunto' com.pk a.pk %}" {% if a.previsualizable %}target="_blank" rel="noopener"{% endif %}>{{ a.nombre_original }}</a>
+          <small>{{ a.tamano|filesizeformat }}</small>
+          {% if puede_modificar and com.editable %}<form method="post" action="{% url 'comunicaciones:quitar_adjunto' com.pk a.pk %}">{% csrf_token %}<button class="text-link" type="submit" aria-label="Quitar {{ a.nombre_original }}">Quitar</button></form>{% endif %}
+        </li>
+        {% endfor %}
+      </ul>
+      {% endif %}
+    </section>
+
+    {% if com.canal_correo and com.estado == 'publicado' or com.canal_correo and com.estado == 'archivado' %}
+    <section class="detail-panel">
+      <div class="panel-heading"><h2>Envíos por correo</h2><span class="result-count">{{ conteo_envios.enviados }} enviado{{ conteo_envios.enviados|pluralize }}{% if conteo_envios.errores %} · {{ conteo_envios.errores }} con error{% endif %}{% if conteo_envios.sin_correo %} · {{ conteo_envios.sin_correo }} sin correo{% endif %}</span></div>
+      <p class="op-muted com-nota">El correo solo informa si el servidor aceptó el mensaje; la entrega y la lectura no se pueden confirmar por este canal.</p>
+      {% if conteo_envios.errores and puede_modificar and com.estado == 'publicado' %}
+      <form method="post" action="{% url 'comunicaciones:reintentar' com.pk %}" class="com-reintentar">{% csrf_token %}<button class="button-secondary" type="submit"><i class="bi bi-arrow-repeat"></i> Reintentar {{ conteo_envios.errores }} con error</button></form>
+      {% endif %}
+      {% if envios %}
+      <div class="table-wrap op-table-wrap">
+        <table class="vita-table">
+          <thead><tr><th>Residente</th><th>Unidad</th><th>Correo</th><th>Estado</th></tr></thead>
+          <tbody>
+            {% for e in envios %}
+            <tr>
+              <td>{{ e.nombre }}<br><small>{{ e.comunidad.nombre }}</small></td>
+              <td>{{ e.unidades|default:'—' }}</td>
+              <td>{{ e.correo|default:'—' }}</td>
+              <td><span class="op-estado com-envio-{{ e.estado }}">{{ e.get_estado_display }}</span>{% if e.error %}<br><small class="com-alerta">{{ e.error }}</small>{% elif e.enviado_en %}<br><small>{{ e.enviado_en|date:'d-m-Y H:i' }}</small>{% endif %}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <p class="op-muted">No hubo destinatarios para este comunicado.</p>
+      {% endif %}
+    </section>
+    {% endif %}
+  </div>
+
+  <div>
+    <section class="detail-panel">
+      <div class="panel-heading"><h2>Datos</h2><span class="op-estado com-estado-{{ com.estado }}">{{ com.get_estado_display }}</span></div>
+      <dl class="detail-list">
+        <div><dt>Tipo</dt><dd>{{ com.get_tipo_display }}</dd></div>
+        <div><dt>Prioridad</dt><dd>{{ com.get_prioridad_display }}</dd></div>
+        <div><dt>Destinatarios</dt><dd>{{ com.get_publico_display }}{% if com.publico == 'unidades' %}: {% for u in com.unidades.all %}{{ u.identificador }}{% if u.torre %} (torre {{ u.torre }}){% endif %}{% if not forloop.last %}, {% endif %}{% endfor %}{% endif %}</dd></div>
+        <div><dt>Canales</dt><dd>{{ com.canales|join:' y ' }}</dd></div>
+        <div><dt>Publicación</dt><dd>{% if com.publicado_en %}{{ com.publicado_en|date:'d-m-Y H:i' }}{% elif com.publicar_en %}Programada: {{ com.publicar_en|date:'d-m-Y H:i' }}{% else %}Al enviarlo{% endif %}</dd></div>
+        <div><dt>Visible hasta</dt><dd>{{ com.expira|date:'d-m-Y'|default:'Sin fecha de término' }}</dd></div>
+        <div><dt>Autor</dt><dd>{% if com.creado_por %}{{ com.creado_por.get_full_name|default:com.creado_por.username }}{% else %}—{% endif %} · {{ com.creado|date:'d-m-Y' }}</dd></div>
+        {% if com.aprobado_por %}<div><dt>Aprobado por</dt><dd>{{ com.aprobado_por.get_full_name|default:com.aprobado_por.username }} · {{ com.aprobado_en|date:'d-m-Y H:i' }}</dd></div>{% endif %}
+      </dl>
+    </section>
+
+    {% if puede_modificar %}
+      {% if com.editable %}
+      <section class="detail-panel">
+        <div class="panel-heading"><h2>Cancelar</h2></div>
+        <p class="op-muted">El comunicado no se publicará. Se conserva con su historial.</p>
+        <form method="post" action="{% url 'comunicaciones:cancelar' com.pk %}">{% csrf_token %}<button class="button-secondary" type="submit"><i class="bi bi-slash-circle"></i> Cancelar comunicado</button></form>
+      </section>
+      {% elif com.estado == 'publicado' or com.estado == 'archivado' %}
+      <section class="detail-panel">
+        <div class="panel-heading"><h2>{% if com.estado == 'archivado' %}Reactivar{% else %}Archivar{% endif %}</h2></div>
+        <p class="op-muted">{% if com.estado == 'archivado' %}Vuelve a mostrarlo como publicado. No reenvía correos.{% else %}Deja de mostrarse a los residentes. Se conservan sus envíos e historial.{% endif %}</p>
+        <form method="post" action="{% url 'comunicaciones:archivar' com.pk %}">{% csrf_token %}<button class="button-secondary" type="submit"><i class="bi bi-archive"></i> {% if com.estado == 'archivado' %}Reactivar{% else %}Archivar{% endif %}</button></form>
+      </section>
+      {% endif %}
+    {% endif %}
+
+    <section class="detail-panel">
+      <div class="panel-heading"><h2>Historial</h2></div>
+      <ol class="op-timeline">
+        {% for h in historial %}
+        <li><strong>{{ h.accion }}</strong><small>{% if h.usuario %}{{ h.usuario.get_full_name|default:h.usuario.username }}{% else %}Sistema{% endif %} · {{ h.creado|date:'d-m-Y H:i' }}</small></li>
+        {% empty %}
+        <li><small>Sin movimientos registrados.</small></li>
+        {% endfor %}
+      </ol>
+    </section>
+  </div>
+</div>
+{% endblock %}

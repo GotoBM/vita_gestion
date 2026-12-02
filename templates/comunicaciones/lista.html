@@ -1,0 +1,117 @@
+{% extends 'admin_vita/base_admin.html' %}
+{% block title %}Comunicaciones{% endblock %}
+{% block breadcrumb %}Comunicaciones{% endblock %}
+{% block content %}
+<section class="page-heading">
+  <div>
+    <p class="eyebrow">AVISOS A RESIDENTES</p>
+    <h1>Comunicaciones</h1>
+    <p class="page-subtitle">Comunicados para el portal y el correo de los residentes, con aprobación, programación y registro de envíos.</p>
+  </div>
+  {% if perms.comunicaciones.add_comunicado %}
+  <a class="button-primary" href="{% url 'comunicaciones:crear' %}{% if comunidad_id %}?comunidad={{ comunidad_id }}{% endif %}"><i class="bi bi-plus-lg"></i> Nuevo comunicado</a>
+  {% endif %}
+</section>
+
+{% for message in messages %}<div class="vita-message{% if message.tags == 'error' %} is-error{% endif %}">{{ message }}</div>{% endfor %}
+
+<section class="stats-grid" aria-label="Indicadores de comunicaciones">
+  <a class="stat-card op-stat" href="?vista={{ vista }}&estado=borrador{% if comunidad_id %}&comunidad={{ comunidad_id }}{% endif %}">
+    <div class="stat-top"><span class="stat-label">Borradores</span><span class="stat-icon neutral"><i class="bi bi-pencil-square"></i></span></div>
+    <strong class="stat-value">{{ indicadores.borradores }}</strong><p class="stat-detail">En preparación</p>
+  </a>
+  <a class="stat-card op-stat" href="?vista={{ vista }}&estado=pendiente{% if comunidad_id %}&comunidad={{ comunidad_id }}{% endif %}">
+    <div class="stat-top"><span class="stat-label">Por aprobar</span><span class="stat-icon terracotta"><i class="bi bi-hourglass-split"></i></span></div>
+    <strong class="stat-value">{{ indicadores.pendientes }}</strong><p class="stat-detail">Importantes, urgentes y masivos</p>
+  </a>
+  <a class="stat-card op-stat" href="?vista={{ vista }}&estado=programado{% if comunidad_id %}&comunidad={{ comunidad_id }}{% endif %}">
+    <div class="stat-top"><span class="stat-label">Programados</span><span class="stat-icon olive"><i class="bi bi-calendar-event"></i></span></div>
+    <strong class="stat-value">{{ indicadores.programados }}</strong><p class="stat-detail">Se publican solos en su fecha</p>
+  </a>
+  <a class="stat-card op-stat" href="?vista={{ vista }}&estado=publicado{% if comunidad_id %}&comunidad={{ comunidad_id }}{% endif %}">
+    <div class="stat-top"><span class="stat-label">Publicados</span><span class="stat-icon sage"><i class="bi bi-megaphone"></i></span></div>
+    <strong class="stat-value">{{ indicadores.publicados }}</strong><p class="stat-detail">Visibles para los residentes</p>
+  </a>
+</section>
+
+<div class="community-toolbar">
+  <form method="get" class="community-filters">
+    <input type="hidden" name="vista" value="{{ vista }}">
+    <input type="search" name="q" value="{{ q }}" placeholder="Buscar por título o contenido" aria-label="Buscar comunicados">
+    <select name="comunidad" aria-label="Comunidad">
+      <option value="">Todas las comunidades</option>
+      {% for c in comunidades %}<option value="{{ c.pk }}" {% if comunidad_id == c.pk %}selected{% endif %}>{{ c.nombre }}</option>{% endfor %}
+    </select>
+    <select name="tipo" aria-label="Tipo">
+      <option value="">Todos los tipos</option>
+      {% for valor, nombre in tipos %}<option value="{{ valor }}" {% if tipo == valor %}selected{% endif %}>{{ nombre }}</option>{% endfor %}
+    </select>
+    <select name="estado" aria-label="Estado">
+      <option value="">Activos (sin archivados ni cancelados)</option>
+      {% for valor, nombre in estados %}<option value="{{ valor }}" {% if estado == valor %}selected{% endif %}>{{ nombre }}</option>{% endfor %}
+    </select>
+    <button class="button-secondary" type="submit"><i class="bi bi-search"></i> Filtrar</button>
+    {% if hay_filtros %}<a class="text-link" href="?vista={{ vista }}">Limpiar</a>{% endif %}
+  </form>
+  <div class="op-view-switch" role="group" aria-label="Tipo de vista">
+    <a href="?{{ filtros_sin_vista }}{% if filtros_sin_vista %}&{% endif %}vista=tarjetas" class="{% if vista == 'tarjetas' %}is-current{% endif %}" {% if vista == 'tarjetas' %}aria-current="page"{% endif %}><i class="bi bi-grid"></i> Tarjetas</a>
+    <a href="?{{ filtros_sin_vista }}{% if filtros_sin_vista %}&{% endif %}vista=lista" class="{% if vista == 'lista' %}is-current{% endif %}" {% if vista == 'lista' %}aria-current="page"{% endif %}><i class="bi bi-list-ul"></i> Cronológico</a>
+  </div>
+</div>
+<p class="result-count com-total">{{ total }} comunicado{{ total|pluralize }}</p>
+
+{% if comunicados %}
+  {% if vista == 'tarjetas' %}
+  <div class="community-grid com-grid">
+    {% for c in comunicados %}
+    <article class="community-card com-card com-tipo-{{ c.tipo }}">
+      <div class="community-card-top">
+        <span class="community-symbol"><i class="bi {{ c.icono }}"></i></span>
+        <span class="op-estado com-estado-{{ c.estado }}">{{ c.get_estado_display }}</span>
+      </div>
+      <p class="com-card-meta">{{ c.codigo }} · {{ c.get_tipo_display }}{% if c.prioridad != 'normal' %} · <strong class="com-prioridad-{{ c.prioridad }}">{{ c.get_prioridad_display }}</strong>{% endif %}</p>
+      <h2><a class="pv-card-link" href="{% url 'comunicaciones:detalle' c.pk %}">{{ c.titulo }}</a></h2>
+      <p class="com-extracto">{{ c.contenido|truncatechars:150 }}</p>
+      <div class="pv-tags">{% for com in c.comunidades.all|slice:":2" %}<span>{{ com.nombre }}</span>{% endfor %}{% if c.comunidades.all|length > 2 %}<span>+{{ c.comunidades.all|length|add:"-2" }}</span>{% endif %}</div>
+      <div class="community-meta">
+        <span><i class="bi bi-calendar3"></i> {% if c.estado == 'publicado' or c.estado == 'archivado' %}{{ c.publicado_en|date:'d-m-Y' }}{% elif c.estado == 'programado' %}{{ c.publicar_en|date:'d-m-Y H:i' }}{% else %}{{ c.actualizado|date:'d-m-Y' }}{% endif %}</span>
+        <span>{% for canal in c.canales %}{% if canal == 'Portal' %}<i class="bi bi-window" title="Portal"></i>{% else %}<i class="bi bi-envelope" title="Correo"></i>{% endif %} {% endfor %}{{ c.canales|join:' + ' }}</span>
+        {% if c.num_adjuntos %}<span><i class="bi bi-paperclip"></i> {{ c.num_adjuntos }}</span>{% endif %}
+      </div>
+    </article>
+    {% endfor %}
+  </div>
+  {% else %}
+  <ol class="com-cronologico">
+    {% for c in comunicados %}
+    {% ifchanged c.orden|date:'Y-m' %}<li class="com-mes">{{ c.orden|date:'F Y'|capfirst }}</li>{% endifchanged %}
+    <li class="com-item">
+      <span class="com-fecha"><strong>{{ c.orden|date:'d' }}</strong><small>{{ c.orden|date:'D'|upper }}</small></span>
+      <span class="com-icono com-tipo-{{ c.tipo }}"><i class="bi {{ c.icono }}"></i></span>
+      <a class="com-item-texto" href="{% url 'comunicaciones:detalle' c.pk %}">
+        <strong>{{ c.titulo }}</strong>
+        <small>{{ c.codigo }} · {{ c.get_tipo_display }} · {% for com in c.comunidades.all %}{{ com.nombre }}{% if not forloop.last %}, {% endif %}{% endfor %} · {{ c.canales|join:' + ' }}{% if c.estado == 'programado' %} · se publica el {{ c.publicar_en|date:'d-m-Y H:i' }}{% endif %}</small>
+      </a>
+      {% if c.prioridad != 'normal' %}<span class="com-prioridad-{{ c.prioridad }}">{{ c.get_prioridad_display }}</span>{% endif %}
+      <span class="op-estado com-estado-{{ c.estado }}">{{ c.get_estado_display }}</span>
+    </li>
+    {% endfor %}
+  </ol>
+  {% endif %}
+
+  {% if page_obj.has_other_pages %}
+  <nav class="community-pagination" aria-label="Paginación de comunicados">
+    {% if page_obj.has_previous %}<a href="?{{ filtros_qs }}&page={{ page_obj.previous_page_number }}"><i class="bi bi-chevron-left"></i> Anterior</a>{% else %}<span class="disabled"><i class="bi bi-chevron-left"></i> Anterior</span>{% endif %}
+    <span class="pagination-info">Página {{ page_obj.number }} de {{ page_obj.paginator.num_pages }}</span>
+    {% if page_obj.has_next %}<a href="?{{ filtros_qs }}&page={{ page_obj.next_page_number }}">Siguiente <i class="bi bi-chevron-right"></i></a>{% else %}<span class="disabled">Siguiente <i class="bi bi-chevron-right"></i></span>{% endif %}
+  </nav>
+  {% endif %}
+{% else %}
+<div class="community-empty">
+  <i class="bi bi-megaphone"></i>
+  <h2>No hay comunicados para mostrar</h2>
+  <p>{% if hay_filtros %}Prueba con otros filtros.{% else %}Redacta avisos de mantenciones, reuniones o convivencia para los residentes.{% endif %}</p>
+  {% if perms.comunicaciones.add_comunicado %}<a class="button-primary" href="{% url 'comunicaciones:crear' %}">Nuevo comunicado</a>{% endif %}
+</div>
+{% endif %}
+{% endblock %}

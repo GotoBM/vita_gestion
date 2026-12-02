@@ -156,14 +156,16 @@
             </a>
             {% endif %}
 
+            {% if perms.comunicaciones.view_comunicado %}
             <a
                 class="nav-link {% if admin_section == 'comunicaciones' %}active{% endif %}"
-                href="{% url 'servicios:admin_module' 'comunicaciones' %}">
+                href="{% url 'comunicaciones:lista' %}">
 
                 <i class="bi bi-chat-square-text"></i>
                 <span>Comunicaciones</span>
 
             </a>
+            {% endif %}
 
             <a
                 class="nav-link {% if admin_section == 'informes' %}active{% endif %}"

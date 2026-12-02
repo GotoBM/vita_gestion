@@ -45,6 +45,7 @@ INSTALLED_APPS = [
     'mantenciones',
     'proveedores',
     'documentos',
+    'comunicaciones',
     'accesos',  # al final: sincroniza los roles cuando ya existen todos los permisos
 ]
 
@@ -137,6 +138,17 @@ PRIVATE_MEDIA_ROOT = Path(os.environ.get('DJANGO_PRIVATE_MEDIA_ROOT', BASE_DIR /
 FILE_UPLOAD_PERMISSIONS = 0o640
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
+
+# Correo (comunicados). En desarrollo se muestran en la consola en vez de enviarse.
+# En producción: DJANGO_EMAIL_BACKEND=django.core.mail.backends.smtp.EmailBackend y los datos SMTP.
+EMAIL_BACKEND = os.environ.get('DJANGO_EMAIL_BACKEND', 'django.core.mail.backends.console.EmailBackend')
+EMAIL_HOST = os.environ.get('DJANGO_EMAIL_HOST', 'localhost')
+EMAIL_PORT = int(os.environ.get('DJANGO_EMAIL_PORT', '587'))
+EMAIL_HOST_USER = os.environ.get('DJANGO_EMAIL_HOST_USER', '')
+EMAIL_HOST_PASSWORD = os.environ.get('DJANGO_EMAIL_HOST_PASSWORD', '')
+EMAIL_USE_TLS = os.environ.get('DJANGO_EMAIL_USE_TLS', 'true').lower() == 'true'
+EMAIL_TIMEOUT = 20
+DEFAULT_FROM_EMAIL = os.environ.get('DJANGO_DEFAULT_FROM_EMAIL', 'Vita Gestión <no-responder@vitagestion.local>')
 
 # Autenticación: sin sesión se redirige al login estándar de Django
 LOGIN_URL = '/login/'  # Login propio de Vita Gestión para todo el sitio

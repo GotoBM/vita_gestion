@@ -280,10 +280,14 @@ def dashboard_vita(request):
     """Panel principal con indicadores conectados a la base de datos."""
 
     from accesos.alcance import (
-        comunidades_de, documentos_de, incidencias_de, mantenciones_de, residentes_de, tareas_de, unidades_de,
+        comunicados_de, comunidades_de, documentos_de, incidencias_de, mantenciones_de, residentes_de, tareas_de,
+        unidades_de,
     )
+    from comunicaciones.envio import publicar_programados
+    from comunicaciones.models import Comunicado, HistorialComunicado
     from documentos.models import Documento
     u = request.user
+    publicar_programados()
 
     comunidades_activas = comunidades_de(u).filter(
         estado='activa'
@@ -334,6 +338,17 @@ def dashboard_vita(request):
         }
         for h in HistorialMantencion.objects.filter(mantencion__in=mantenciones_de(u)).select_related('mantencion__plan__comunidad')[:6]
     ]
+    if u.has_perm('comunicaciones.view_comunicado'):
+        actividad += [
+            {
+                'title': f'{h.comunicado.codigo} · {h.accion}', 'creado': h.creado,
+                'community': ', '.join(c.nombre for c in h.comunicado.comunidades.all()),
+                'icon': 'bi-megaphone', 'tone': 'neutral',
+                'url': reverse('comunicaciones:detalle', args=[h.comunicado_id]),
+            }
+            for h in HistorialComunicado.objects.filter(comunicado__in=comunicados_de(u)).select_related(
+                'comunicado').prefetch_related('comunicado__comunidades')[:6]
+        ]
     actividad.sort(key=lambda a: a['creado'], reverse=True)
     for a in actividad:
         a['community'] = f"{a['community']} · {timezone.localtime(a['creado']):%d-%m-%Y %H:%M}"
@@ -368,6 +383,21 @@ def dashboard_vita(request):
             }
             for d in docs if d.estado_vencimiento
         ][:6]
+    # Comunicados programados o esperando aprobación con fecha.
+    if u.has_perm('comunicaciones.view_comunicado'):
+        programados = comunicados_de(u).filter(
+            estado__in=[Comunicado.Estado.PROGRAMADO, Comunicado.Estado.PENDIENTE], publicar_en__isnull=False,
+        ).prefetch_related('comunidades').order_by('publicar_en')[:6]
+        agenda += [
+            {
+                'fecha': timezone.localtime(c.publicar_en).date(), 'title': f'{c.codigo} · {c.titulo}',
+                'community': ', '.join(x.nombre for x in c.comunidades.all())
+                             + f' · se publica {timezone.localtime(c.publicar_en):%d-%m-%Y %H:%M}'
+                             + (' · por aprobar' if c.estado == Comunicado.Estado.PENDIENTE else ''),
+                'url': reverse('comunicaciones:detalle', args=[c.pk]),
+            }
+            for c in programados
+        ]
     agenda.sort(key=lambda a: a['fecha'])
 
     context = {

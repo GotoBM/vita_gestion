@@ -146,6 +146,14 @@ def documentos_de(usuario):
                     'documentos.view_documento', extra=Q(comunidad__isnull=True))
 
 
+def comunicados_de(usuario):
+    from comunicaciones.models import Comunicado
+    # Un comunicado puede ir a varias comunidades: se ve si alguna es del usuario
+    # (modificarlo exige tenerlas todas, ver comunicaciones.views.puede_modificar).
+    return visibles(usuario, Comunicado.objects.all(), 'comunidades', ('creado_por',),
+                    'comunicaciones.view_comunicado').distinct()
+
+
 def limitar_unidades(form, usuario, campo='unidad'):
     if campo in form.fields and not es_global(usuario):
         form.fields[campo].queryset = form.fields[campo].queryset.filter(comunidad__pk__in=ids_comunidades(usuario))

@@ -1,6 +1,6 @@
 # Vita Gestión · Plataforma de administración de comunidades
 
-Aplicación web en Django para administrar condominios y comunidades: residentes, tareas, incidencias, mantenciones, proveedores y documentos, con roles y aislamiento de datos entre comunidades. Incluye un sitio institucional con catálogo de servicios y un portal separado para proveedores externos.
+Aplicación web en Django para administrar condominios y comunidades: residentes, tareas, incidencias, mantenciones, proveedores, documentos y comunicados, con roles y aislamiento de datos entre comunidades. Incluye un sitio institucional con catálogo de servicios y un portal separado para proveedores externos.
 
 Proyecto Integrado · Analista Programador, INACAP (2026).
 
@@ -15,8 +15,9 @@ Proyecto Integrado · Analista Programador, INACAP (2026).
 | **Mantenciones** | Planes recurrentes (mensual, anual, cada *N* meses), calendario mensual, fechas propuestas que un administrador confirma, y registro de la ejecución con certificados. |
 | **Proveedores** | Directorio con RUT validado, documentos con vencimiento, evaluación de 1 a 5 y portal propio para el proveedor. |
 | **Documentos** | Biblioteca por comunidad con versiones, flujo de aprobación para documentos legales, financieros y comunicaciones, y alertas de vencimiento. |
+| **Comunicaciones** | Comunicados por portal y correo, con aprobación de los importantes, urgentes y masivos, publicación programada y registro de cada envío. |
 | **Usuarios y roles** | Cuatro roles, asignación de comunidades, activación y desactivación de cuentas, y auditoría de los cambios. |
-| **Dashboard** | Indicadores reales, actividad reciente y agenda con vencimientos de tareas, mantenciones y documentos. |
+| **Dashboard** | Indicadores reales, actividad reciente y agenda con vencimientos de tareas, mantenciones, documentos y comunicados programados. |
 
 ## Aspectos técnicos destacados
 
@@ -24,16 +25,17 @@ Proyecto Integrado · Analista Programador, INACAP (2026).
 - **Permisos en el servidor.** Cada vista valida los permisos de Django en el servidor. El menú y los botones solo se ocultan como ayuda visual.
 - **Archivos privados.** Fotos, certificados y documentos se guardan fuera de `static` y `media`, con nombres aleatorios. Solo se entregan mediante vistas que exigen sesión y alcance.
 - **Validación del contenido real de los archivos.** Se revisan los *magic bytes*, no solo la extensión. Los DOCX y XLSX se abren para verificar su estructura y se rechazan si traen macros.
+- **Correos sin exponer datos personales.** Cada residente recibe un correo individual, nunca una lista compartida. La publicación programada no se duplica aunque se ejecute dos veces.
 - **Portal aislado para proveedores.** Un middleware mantiene a la cuenta del proveedor dentro de `/portal/`. El proveedor solo ve sus trabajos confirmados.
-- **Pruebas automatizadas.** 182 tests cubren flujos, permisos, alcance por comunidad y validación de archivos.
+- **Pruebas automatizadas.** 207 tests cubren flujos, permisos, alcance por comunidad y validación de archivos.
 
 ## Roles
 
 | Rol | Ve | Puede |
 |---|---|---|
 | Administrador general | Todas las comunidades | Todo, incluida la gestión de usuarios y la auditoría |
-| Administrador de comunidad | Sus comunidades asignadas | Gestionar residentes, tareas, incidencias, mantenciones y documentos. También confirma, valida, aprueba y evalúa proveedores |
-| Personal administrativo | Sus comunidades asignadas | Registrar y editar. No confirma mantenciones, no valida cierres y no aprueba documentos |
+| Administrador de comunidad | Sus comunidades asignadas | Gestionar residentes, tareas, incidencias, mantenciones, documentos y comunicados. También confirma, valida, aprueba y evalúa proveedores |
+| Personal administrativo | Sus comunidades asignadas | Registrar, editar y redactar comunicados. No confirma mantenciones, no valida cierres y no aprueba documentos ni comunicados importantes |
 | Personal operativo | Solo lo que tiene asignado | Actualizar lo asignado y reportar incidencias |
 
 Los roles se definen en `accesos/roles.py` como grupos de Django. Se sincronizan en cada `migrate`, o a mano con `python manage.py sincronizar_roles`. Una cuenta sin rol solo ve lo que tiene asignado.
@@ -71,14 +73,19 @@ Copia `.env.example` como referencia. La aplicación lee estas variables directa
 | `DJANGO_DEBUG` | `true` o `false` |
 | `DJANGO_ALLOWED_HOSTS` | Dominios permitidos, separados por coma |
 | `DJANGO_PRIVATE_MEDIA_ROOT` | Carpeta de archivos privados. Por defecto es `privado/` |
+| `DJANGO_EMAIL_BACKEND` y `DJANGO_EMAIL_*` | Servidor de correo para los comunicados. Por defecto los correos se muestran en la consola en vez de enviarse (ver `.env.example`) |
 
 ### Tareas programadas
 
-Para que las próximas mantenciones se propongan solas cada día, programa este comando con el Programador de tareas de Windows o con cron:
+Programa estos comandos con el Programador de tareas de Windows o con cron:
 
 ```powershell
 .venv\Scripts\python.exe manage.py generar_mantenciones
+.venv\Scripts\python.exe manage.py publicar_comunicados
 ```
+
+- `generar_mantenciones`: propone las próximas mantenciones. Basta una vez al día.
+- `publicar_comunicados`: publica y envía los comunicados programados cuya hora ya llegó. Conviene cada 5 a 15 minutos. Si no está programado, se publican igual la próxima vez que alguien abre el panel o la lista de comunicados.
 
 ## Pruebas
 
@@ -101,6 +108,7 @@ python manage.py test
 | `/gestion/mantenciones/` | Mantenciones (`?vista=calendario`) |
 | `/gestion/proveedores/` | Proveedores |
 | `/gestion/documentos/` | Biblioteca documental |
+| `/gestion/comunicaciones/` | Comunicados (`?vista=lista` para el listado cronológico) |
 | `/gestion/configuracion/usuarios/` | Usuarios, roles y auditoría |
 | `/portal/` | Portal del proveedor |
 
@@ -134,12 +142,22 @@ python manage.py test
 - Si un documento tiene fecha de vencimiento, aparece como *por vencer* o *vencido* en la biblioteca y en el dashboard.
 - Los documentos no se borran: se archivan y conservan su historial.
 
+### Comunicaciones
+- Tipos: comunicado general, mantención, urgente, reunión o actividad y convivencia. Vistas en tarjetas y en listado cronológico.
+- Destinatarios: una o varias comunidades, y dentro de ellas todos los residentes, solo propietarios, arrendatarios y ocupantes, o unidades específicas. Solo cuentan los residentes activos con una relación vigente y unidades activas.
+- Estados: borrador, pendiente de aprobación, programado, publicado, archivado y cancelado. Todo comunicado nace como borrador; en la ficha se ve a cuántos residentes llegará antes de enviarlo.
+- Requieren aprobación los de prioridad importante o urgente, los de tipo urgente y los que van a más de una comunidad. Quien tiene el permiso `comunicaciones.aprobar_comunicado` los publica directamente y queda registrada su aprobación.
+- Canales: portal de residentes y correo electrónico. El correo registra por residente si se envió, si falló (con el error) o si no tiene correo. Los envíos con error se pueden reintentar. La entrega y la lectura no se registran porque el correo no las informa.
+- Hasta 5 adjuntos y 10 MB en total, con la misma validación que Documentos. Viajan en el correo.
+- Editar un comunicado pendiente o programado lo devuelve a borrador. Uno publicado ya no se edita: se archiva.
+- Un comunicado para varias comunidades lo ve el equipo de cada una, pero solo lo modifica quien tiene acceso a todas. Cada equipo ve solo los envíos de sus propios residentes.
+
 ## Estado y próximos pasos
 
 Completado: los módulos de la tabla de funcionalidades, el sistema de roles y el aislamiento entre comunidades.
 
 Pendiente según la especificación:
-- Comunicaciones y Finanzas
+- Finanzas
 - Informes
 - Portales de Comité y de Residente
 - MFA para cuentas privilegiadas, exigido antes de pasar a producción

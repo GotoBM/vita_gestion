@@ -1,0 +1,129 @@
+{% extends 'admin_vita/base_admin.html' %}
+{% block title %}{{ titulo }}{% endblock %}
+{% block breadcrumb %}<a href="{% url 'comunicaciones:lista' %}">Comunicaciones</a> / {% if com %}<a href="{% url 'comunicaciones:detalle' com.pk %}">{{ com.codigo }}</a> / {% endif %}{{ titulo }}{% endblock %}
+{% block content %}
+<section class="page-heading">
+  <div>
+    <p class="eyebrow">{% if com %}{{ com.codigo }}{% else %}COMUNICACIONES{% endif %}</p>
+    <h1>{{ titulo }}</h1>
+    <p class="page-subtitle">Se guarda como borrador. En la ficha revisas a quién le llega y recién ahí lo envías.</p>
+  </div>
+  <a class="button-secondary" href="{% if com %}{% url 'comunicaciones:detalle' com.pk %}{% else %}{% url 'comunicaciones:lista' %}{% endif %}">Volver</a>
+</section>
+
+{% if com and com.estado != 'borrador' %}
+<div class="mt-aviso"><i class="bi bi-arrow-counterclockwise"></i><div>Este comunicado está <strong>{{ com.get_estado_display|lower }}</strong>. Al guardar cambios vuelve a borrador y tendrás que enviarlo otra vez{% if com.requiere_aprobacion %} (y aprobarlo){% endif %}.</div></div>
+{% endif %}
+
+<form method="post" enctype="multipart/form-data" class="community-form" novalidate>
+  {% csrf_token %}
+  {% if form.non_field_errors %}<div class="form-errors">{{ form.non_field_errors }}</div>{% endif %}
+
+  <section class="form-section">
+    <div class="form-section-heading"><h2>Mensaje</h2></div>
+    <div class="form-grid">
+      <div class="form-field field-wide">
+        <label for="{{ form.titulo.id_for_label }}">{{ form.titulo.label }} <span>*</span></label>{{ form.titulo }}{{ form.titulo.errors }}
+      </div>
+      {% for field in form %}{% if field.name == 'tipo' or field.name == 'prioridad' %}
+      <div class="form-field">
+        <label for="{{ field.id_for_label }}">{{ field.label }} <span>*</span></label>{{ field }}{{ field.errors }}
+      </div>
+      {% endif %}{% endfor %}
+      <div class="form-field field-wide">
+        <label for="{{ form.contenido.id_for_label }}">{{ form.contenido.label }} <span>*</span></label>{{ form.contenido }}
+        <small>{{ form.contenido.help_text }}</small>{{ form.contenido.errors }}
+      </div>
+    </div>
+  </section>
+
+  <section class="form-section">
+    <div class="form-section-heading"><h2>Destinatarios</h2><p>Solo residentes activos con una relación vigente con alguna unidad.</p></div>
+    <div class="form-grid">
+      <div class="form-field">
+        <span class="com-label">{{ form.comunidades.label }} <span>*</span></span>
+        <div class="com-checks">{{ form.comunidades }}</div>
+        {{ form.comunidades.errors }}
+      </div>
+      <div class="form-field">
+        <label for="{{ form.publico.id_for_label }}">{{ form.publico.label }} <span>*</span></label>{{ form.publico }}{{ form.publico.errors }}
+        <div id="campo-unidades" class="com-unidades">
+          <label for="{{ form.unidades.id_for_label }}">{{ form.unidades.label }}</label>{{ form.unidades }}
+          <small>{{ form.unidades.help_text }}</small>{{ form.unidades.errors }}
+        </div>
+      </div>
+    </div>
+    <div class="mt-aviso doc-aviso-aprobacion" id="aviso-aprobacion" hidden>
+      <i class="bi bi-shield-check"></i>
+      <div>{% if puede_aprobar_global %}Este comunicado requiere aprobación (<span id="motivo-aprobacion"></span>). Como tienes permiso para aprobar, al enviarlo quedará registrada tu aprobación.{% else %}Este comunicado requiere aprobación (<span id="motivo-aprobacion"></span>): al enviarlo quedará <strong>pendiente</strong> hasta que un administrador lo revise.{% endif %}</div>
+    </div>
+  </section>
+
+  <section class="form-section">
+    <div class="form-section-heading"><h2>Publicación y canales</h2></div>
+    <div class="form-grid">
+      {% for field in form %}{% if field.name == 'publicar_en' or field.name == 'expira' %}
+      <div class="form-field">
+        <label for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}
+        {% if field.help_text %}<small>{{ field.help_text }}</small>{% endif %}{{ field.errors }}
+      </div>
+      {% endif %}{% endfor %}
+      <div class="form-field field-wide">
+        <span class="com-label">Canales <span>*</span></span>
+        <div class="com-canales">
+          <label class="com-canal">{{ form.canal_portal }}<i class="bi bi-window"></i><span><strong>Portal de residentes</strong><small>Visible en el portal cuando esté habilitado.</small></span></label>
+          <label class="com-canal">{{ form.canal_correo }}<i class="bi bi-envelope"></i><span><strong>Correo electrónico</strong><small>Un correo individual a cada residente con correo registrado.</small></span></label>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="form-section">
+    <div class="form-section-heading"><h2>Archivos adjuntos</h2><p>{{ form.adjuntos.help_text }}</p></div>
+    {% if com and com.adjuntos.all %}
+    <ul class="com-adjuntos">{% for a in com.adjuntos.all %}<li><i class="bi {{ a.icono }}"></i> {{ a.nombre_original }} <small>{{ a.tamano|filesizeformat }}</small></li>{% endfor %}</ul>
+    <small class="op-muted">Para quitar un adjunto, hazlo desde la ficha.</small>
+    {% endif %}
+    <label class="doc-drop" for="{{ form.adjuntos.id_for_label }}">
+      <i class="bi bi-paperclip"></i>
+      <strong>Elige o arrastra los archivos</strong>
+      <small id="doc-seleccion">Ningún archivo seleccionado</small>
+      {{ form.adjuntos }}
+    </label>
+    {{ form.adjuntos.errors }}
+  </section>
+
+  <div class="form-actions"><button class="button-primary" type="submit"><i class="bi bi-check2"></i> Guardar borrador</button></div>
+</form>
+
+<script>
+  (function () {
+    const publico = document.getElementById('id_publico');
+    const campoUnidades = document.getElementById('campo-unidades');
+    const prioridad = document.getElementById('id_prioridad');
+    const tipo = document.getElementById('id_tipo');
+    const aviso = document.getElementById('aviso-aprobacion');
+    const motivo = document.getElementById('motivo-aprobacion');
+    const comunidades = Array.from(document.querySelectorAll('input[name="comunidades"]'));
+
+    function revisar() {
+      campoUnidades.hidden = publico.value !== 'unidades';
+      const motivos = [];
+      if (prioridad.value !== 'normal') motivos.push('prioridad ' + prioridad.options[prioridad.selectedIndex].text.toLowerCase());
+      else if (tipo.value === 'urgente') motivos.push('tipo urgente');
+      if (comunidades.filter(function (c) { return c.checked; }).length > 1) motivos.push('va a varias comunidades');
+      aviso.hidden = motivos.length === 0;
+      motivo.textContent = motivos.join(', ');
+    }
+    [publico, prioridad, tipo].concat(comunidades).forEach(function (el) { el.addEventListener('change', revisar); });
+    revisar();
+
+    const archivos = document.getElementById('id_adjuntos');
+    const seleccion = document.getElementById('doc-seleccion');
+    archivos.addEventListener('change', function () {
+      const nombres = Array.from(archivos.files).map(function (f) { return f.name; });
+      seleccion.textContent = nombres.length ? nombres.join(', ') : 'Ningún archivo seleccionado';
+    });
+  })();
+</script>
+{% endblock %}
