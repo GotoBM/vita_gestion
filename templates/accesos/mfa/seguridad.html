@@ -1,0 +1,48 @@
+{% extends 'admin_vita/base_admin.html' %}
+{% block title %}Seguridad de la cuenta{% endblock %}
+{% block breadcrumb %}Mi cuenta / Seguridad{% endblock %}
+{% block content %}
+<section class="page-heading">
+  <div>
+    <p class="eyebrow">MI CUENTA</p>
+    <h1>Seguridad de la cuenta</h1>
+    <p class="page-subtitle">{{ user.get_full_name|default:user.username }} · {{ user.username }}</p>
+  </div>
+</section>
+{% for message in messages %}<div class="vita-message{% if message.tags == 'error' %} is-error{% endif %}">{{ message }}</div>{% endfor %}
+
+<div class="mfa-grid">
+  <section class="detail-panel">
+    <div class="panel-heading"><h2>Verificación en dos pasos</h2>
+      {% if factor %}<span class="community-state is-active">Activa</span>{% else %}<span class="community-state is-inactive">Desactivada</span>{% endif %}</div>
+    {% if factor %}
+      <p class="op-muted">Al iniciar sesión, además de tu contraseña se pide el código de tu aplicación de autenticación.
+        Activa desde el {{ factor.confirmado_en|date:'d-m-Y' }}{% if factor.ultimo_uso %} · último uso {{ factor.ultimo_uso|date:'d-m-Y H:i' }}{% endif %}.</p>
+      <p class="op-muted">Códigos de respaldo disponibles: <strong>{{ restantes }}</strong> de 10.</p>
+      <form method="post" action="{% url 'cuenta:regenerar' %}" class="op-estado-form" autocomplete="off">{% csrf_token %}
+        <div class="form-field"><label for="id_cod_reg">Código actual de tu aplicación</label>
+          <input type="text" name="codigo" id="id_cod_reg" inputmode="numeric" autocomplete="one-time-code" maxlength="9" required></div>
+        <div class="form-actions"><button class="button-secondary" type="submit"><i class="bi bi-arrow-repeat"></i> Generar nuevos códigos de respaldo</button></div>
+      </form>
+      {% if obligatorio %}
+        <p class="op-muted"><i class="bi bi-lock"></i> Tu rol exige la verificación en dos pasos, por eso no se puede desactivar. Si cambias de teléfono, pide a un administrador que la restablezca.</p>
+      {% else %}
+        <form method="post" action="{% url 'cuenta:desactivar' %}" class="op-estado-form" autocomplete="off">{% csrf_token %}
+          <div class="form-field"><label for="id_cod_des">Código actual para desactivar</label>
+            <input type="text" name="codigo" id="id_cod_des" inputmode="numeric" autocomplete="one-time-code" maxlength="9" required></div>
+          <div class="form-actions"><button class="button-secondary" type="submit"><i class="bi bi-shield-x"></i> Desactivar</button></div>
+        </form>
+      {% endif %}
+    {% else %}
+      <p class="op-muted">Protege tu cuenta aunque alguien conozca tu contraseña: al entrar se pedirá un código que cambia cada 30 segundos en tu teléfono.{% if privilegiada %} Para tu rol será obligatoria en producción.{% endif %}</p>
+      <a class="button-primary" href="{% url 'cuenta:configurar' %}"><i class="bi bi-shield-check"></i> Activar</a>
+    {% endif %}
+  </section>
+
+  <section class="detail-panel">
+    <div class="panel-heading"><h2>Sesión</h2></div>
+    <p class="op-muted">Último inicio de sesión: {{ user.last_login|date:'d-m-Y H:i'|default:'—' }}.</p>
+    <form method="post" action="{% url 'salir' %}">{% csrf_token %}<button class="button-secondary" type="submit"><i class="bi bi-box-arrow-right"></i> Cerrar sesión</button></form>
+  </section>
+</div>
+{% endblock %}

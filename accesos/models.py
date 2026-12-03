@@ -59,3 +59,40 @@ class RegistroAuditoria(models.Model):
 
     def __str__(self):
         return self.accion
+
+
+class FactorTOTP(models.Model):
+    """Aplicación de autenticación vinculada a la cuenta (verificación en dos pasos)."""
+
+    usuario = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='factor_mfa')
+    secreto_cifrado = models.CharField(max_length=200)
+    confirmado_en = models.DateTimeField(auto_now_add=True)
+    ultimo_paso = models.BigIntegerField(default=0, help_text='Último intervalo de 30 s usado; evita reutilizar un código.')
+    ultimo_uso = models.DateTimeField(null=True, blank=True)
+    intentos_fallidos = models.PositiveSmallIntegerField(default=0)
+    bloqueado_hasta = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        verbose_name = 'Verificación en dos pasos'
+        verbose_name_plural = 'Verificaciones en dos pasos'
+
+    def __str__(self):
+        return f'MFA de {self.usuario}'
+
+    @property
+    def secreto(self):
+        from .mfa import descifrar
+        return descifrar(self.secreto_cifrado)
+
+
+class CodigoRespaldo(models.Model):
+    """Código de un solo uso para entrar sin el teléfono. Se guarda solo su huella."""
+
+    usuario = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='codigos_mfa')
+    huella = models.CharField(max_length=64, db_index=True)
+    usado_en = models.DateTimeField(null=True, blank=True)
+    creado = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        verbose_name = 'Código de respaldo'
+        verbose_name_plural = 'Códigos de respaldo'

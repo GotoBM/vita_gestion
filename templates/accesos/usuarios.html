@@ -41,7 +41,7 @@
 
 <div class="table-wrap op-table-wrap">
   <table class="vita-table">
-    <thead><tr><th>Persona</th><th>Rol</th><th>Comunidades</th><th>Último acceso</th><th>Estado</th></tr></thead>
+    <thead><tr><th>Persona</th><th>Rol</th><th>Comunidades</th><th>Último acceso</th><th>Dos pasos</th><th>Estado</th></tr></thead>
     <tbody>
       {% for u in usuarios %}
       <tr>
@@ -49,10 +49,11 @@
         <td>{% if u.is_superuser %}<span class="op-badge prioridad-urgente">Superusuario</span>{% elif u.perfil %}<span class="op-badge rol-{{ u.perfil.rol }}">{{ u.perfil.get_rol_display }}</span>{% else %}<span class="op-badge op-atrasada">Sin rol</span>{% endif %}</td>
         <td>{% if u.is_superuser or u.perfil.es_global %}<small>Todas</small>{% elif u.perfil %}{% for c in u.perfil.comunidades.all %}{{ c.nombre }}{% if not forloop.last %}, {% endif %}{% empty %}<small>Ninguna</small>{% endfor %}{% else %}—{% endif %}</td>
         <td>{{ u.last_login|date:'d-m-Y H:i'|default:'Nunca' }}</td>
+        <td>{% if u.factor_mfa %}<i class="bi bi-shield-check" title="Activa"></i> Activa{% else %}<small>—</small>{% endif %}</td>
         <td><span class="community-state {% if u.is_active %}is-active{% else %}is-inactive{% endif %}">{% if u.is_active %}Activo{% else %}Inactivo{% endif %}</span></td>
       </tr>
       {% empty %}
-      <tr><td colspan="5" class="table-empty">No hay usuarios con esos filtros.</td></tr>
+      <tr><td colspan="6" class="table-empty">No hay usuarios con esos filtros.</td></tr>
       {% endfor %}
     </tbody>
   </table>

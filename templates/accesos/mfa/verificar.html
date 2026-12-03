@@ -1,0 +1,17 @@
+{% extends 'admin_vita/_acceso.html' %}
+{% block titulo %}Verificación en dos pasos{% endblock %}
+{% block tarjeta %}
+<h2>Verificación en dos pasos</h2>
+<p class="intro">Hola, {{ usuario.get_short_name|default:usuario.username }}. Abre tu aplicación de autenticación y escribe el código de 6 dígitos de Vita Gestión.</p>
+{% if error %}<div class="login-errors">{{ error }}</div>{% endif %}
+<form method="post" autocomplete="off">{% csrf_token %}
+  {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
+  <div class="login-field"><label for="id_codigo">Código</label>
+    <input class="mfa-codigo" type="text" name="codigo" id="id_codigo" inputmode="numeric" autocomplete="one-time-code" maxlength="9" autofocus required></div>
+  <button class="login-submit" type="submit">Verificar <i class="bi bi-arrow-right"></i></button>
+</form>
+<details class="login-note" style="text-align:left"><summary>¿No tienes tu teléfono?</summary>
+  <p>Escribe en el mismo campo uno de tus códigos de respaldo (por ejemplo ABCD-EF23). Cada código sirve una sola vez. Si tampoco los tienes, pide a un administrador que restablezca tu verificación en dos pasos.</p>
+</details>
+<form method="post" action="{% url 'salir' %}">{% csrf_token %}<button class="login-secundario" type="submit">Cancelar y salir</button></form>
+{% endblock %}

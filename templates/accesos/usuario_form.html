@@ -87,6 +87,19 @@
     </section>
 
     <section class="detail-panel">
+      <div class="panel-heading"><h2>Verificación en dos pasos</h2>
+        {% if usuario_obj.factor_mfa %}<span class="community-state is-active">Activa</span>{% else %}<span class="community-state is-inactive">Sin activar</span>{% endif %}</div>
+      {% if usuario_obj.factor_mfa %}
+        <p class="op-muted">Si la persona perdió o cambió su teléfono y no tiene códigos de respaldo, restablécela: al entrar deberá vincular su aplicación otra vez.</p>
+        <form method="post" action="{% url 'accesos:restablecer_mfa' usuario_obj.pk %}" onsubmit="return confirm('¿Restablecer la verificación en dos pasos de esta persona?')">{% csrf_token %}<button class="button-secondary" type="submit"><i class="bi bi-shield-x"></i> Restablecer</button></form>
+      {% elif mfa_exigida %}
+        <p class="op-muted">Su rol la exige: se le pedirá activarla en su próximo inicio de sesión.</p>
+      {% else %}
+        <p class="op-muted">La persona puede activarla desde Seguridad de la cuenta.</p>
+      {% endif %}
+    </section>
+
+    <section class="detail-panel">
       <div class="panel-heading"><h2>Auditoría</h2></div>
       <ol class="op-timeline">
         {% for a in auditoria %}<li><strong>{{ a.accion }}</strong><small>{% if a.actor %}{{ a.actor.get_full_name|default:a.actor.username }}{% else %}Sistema{% endif %} · {{ a.creado|date:'d-m-Y H:i' }}</small></li>

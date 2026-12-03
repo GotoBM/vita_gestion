@@ -58,6 +58,7 @@ MIDDLEWARE = [
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
     'django.contrib.auth.middleware.AuthenticationMiddleware',
+    'accesos.middleware.MFAMiddleware',
     'portales.middleware.PortalesMiddleware',
     'proveedores.middleware.PortalProveedorMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
@@ -158,4 +159,8 @@ DEFAULT_FROM_EMAIL = os.environ.get('DJANGO_DEFAULT_FROM_EMAIL', 'Vita Gestión 
 # Autenticación: sin sesión se redirige al login estándar de Django
 LOGIN_URL = '/login/'  # Login propio de Vita Gestión para todo el sitio
 LOGIN_REDIRECT_URL = '/gestion/'
+
+# Verificación en dos pasos: obligatoria para cuentas privilegiadas (administradores, superusuarios
+# y quien gestiona usuarios). Por defecto se exige cuando DEBUG está desactivado (producción).
+VITA_MFA_OBLIGATORIO = os.environ.get('DJANGO_MFA_OBLIGATORIO', 'false' if DEBUG else 'true').lower() == 'true'
 LOGOUT_REDIRECT_URL = '/'

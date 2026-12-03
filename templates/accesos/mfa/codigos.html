@@ -1,0 +1,9 @@
+{% extends 'admin_vita/_acceso.html' %}
+{% block titulo %}Códigos de respaldo{% endblock %}
+{% block tarjeta %}
+<h2>Guarda tus códigos de respaldo</h2>
+<p class="intro">Sirven para entrar si pierdes o cambias el teléfono. Cada uno funciona una sola vez. <strong>Solo los verás ahora</strong>: imprímelos o guárdalos en un gestor de contraseñas.</p>
+<ul class="mfa-codigos">{% for c in codigos %}<li>{{ c }}</li>{% endfor %}</ul>
+<button class="login-secundario no-imprimir" type="button" onclick="window.print()"><i class="bi bi-printer"></i> Imprimir</button>
+<a class="login-submit no-imprimir" style="display:block;text-align:center;text-decoration:none" href="{{ next }}">Ya los guardé, continuar <i class="bi bi-arrow-right"></i></a>
+{% endblock %}

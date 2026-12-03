@@ -9,9 +9,9 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
 from comunidades.models import Comunidad
-from . import roles
+from . import mfa, roles
 from .forms import ClaveForm, DatosUsuarioForm, NuevoUsuarioForm
-from .models import PerfilUsuario, RegistroAuditoria
+from .models import CodigoRespaldo, FactorTOTP, PerfilUsuario, RegistroAuditoria
 
 Usuario = get_user_model()
 PERMISO = 'accesos.gestionar_usuarios'
@@ -49,7 +49,7 @@ def usuarios(request):
     comunidad_id = request.GET.get('comunidad', '')
     estado = request.GET.get('estado', 'activos')
 
-    lista = equipo_interno().select_related('perfil').prefetch_related('perfil__comunidades').order_by(
+    lista = equipo_interno().select_related('perfil', 'factor_mfa').prefetch_related('perfil__comunidades').order_by(
         '-is_active', 'first_name', 'username')
     if q:
         lista = lista.filter(Q(username__icontains=q) | Q(first_name__icontains=q) | Q(last_name__icontains=q)
@@ -138,6 +138,7 @@ def editar(request, pk):
         return redirect('accesos:editar', pk=pk)
     return render(request, 'accesos/usuario_form.html', {
         'form': form, 'usuario_obj': usuario, 'perfil': perfil, 'es_uno_mismo': es_uno_mismo,
+        'mfa_exigida': mfa.debe_configurar(usuario),
         'titulo': usuario.get_full_name() or usuario.username, 'roles': roles.ROLES,
         'clave_form': ClaveForm(usuario=usuario),
         'auditoria': RegistroAuditoria.objects.filter(afectado=usuario).select_related('actor')[:15],
@@ -181,6 +182,24 @@ def restablecer_clave(request, pk):
         for errores in form.errors.values():
             for error in errores:
                 messages.error(request, error)
+    return redirect('accesos:editar', pk=pk)
+
+
+@login_required
+@permission_required(PERMISO, raise_exception=True)
+@require_POST
+def restablecer_mfa(request, pk):
+    """Para quien perdió su teléfono: borra su app vinculada y sus códigos; deberá activarla de nuevo."""
+    usuario = get_object_or_404(equipo_interno(), pk=pk)
+    if not puede_editar(request.user, usuario):
+        raise PermissionDenied
+    with transaction.atomic():
+        borrados, _ = FactorTOTP.objects.filter(usuario=usuario).delete()
+        CodigoRespaldo.objects.filter(usuario=usuario).delete()
+    if borrados:
+        auditar(request, usuario, 'Restableció la verificación en dos pasos')
+        messages.success(request, 'Verificación en dos pasos restablecida. Al entrar, la persona deberá vincular '
+                                  'su aplicación otra vez.')
     return redirect('accesos:editar', pk=pk)
 
 

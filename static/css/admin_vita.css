@@ -856,3 +856,4 @@ button.fin-flecha{border:0;background:none;cursor:pointer;font:inherit}
 .ptl-acceso{margin-top:18px}
 @media (max-width:700px){.ptl-nav{padding:0 12px}}
 .ptl-form>.form-field,.ptl-form>.form-grid+.form-field{margin-top:14px}.ptl-form .form-actions{margin-top:16px}
+.mfa-grid{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(260px,.8fr);gap:18px;align-items:start}.mfa-grid .op-estado-form{margin:14px 0}.mfa-grid .op-estado-form input{width:100%;max-width:240px;border:1px solid #dfe2da;border-radius:8px;padding:10px 12px;font-size:16px;letter-spacing:.2em}.mfa-grid .form-actions{justify-content:flex-start;margin-top:10px}a.user-menu{color:inherit;border-radius:10px;padding:4px 6px}a.user-menu:hover{background:#f5f6f2}@media(max-width:760px){.mfa-grid{grid-template-columns:1fr}}

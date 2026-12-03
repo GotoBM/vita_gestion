@@ -12,4 +12,5 @@ urlpatterns = [
     path('<int:pk>/', views.editar, name='editar'),
     path('<int:pk>/activo/', views.cambiar_activo, name='cambiar_activo'),
     path('<int:pk>/clave/', views.restablecer_clave, name='restablecer_clave'),
+    path('<int:pk>/mfa/', views.restablecer_mfa, name='restablecer_mfa'),
 ]

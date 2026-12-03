@@ -263,7 +263,7 @@
                 </button>
 
                 <!-- USUARIO CONECTADO -->
-                <div class="user-menu">
+                <a class="user-menu" href="{% url 'cuenta:seguridad' %}" title="Seguridad de la cuenta">
 
                     <span class="avatar">
                         {{ user.username|slice:':1'|upper }}
@@ -275,11 +275,11 @@
                             {{ user.get_full_name|default:user.username }}
                         </strong>
 
-                        <small>Sesión iniciada</small>
+                        <small>Seguridad de la cuenta</small>
 
                     </div>
 
-                </div>
+                </a>
 
             </div>
 

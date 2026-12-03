@@ -20,18 +20,19 @@ Proyecto Integrado · Analista Programador, INACAP (2026).
 | **Informes** | Informes por módulo y resumen general con filtros, informe mensual de comunidad, impresión a PDF, exportación a Excel y CSV, envío mensual programado por correo e historial de cada generación. |
 | **Portal de residentes** | Comunicados que le corresponden, documentos publicados para residentes, mantenciones próximas, reporte de problemas con fotos y seguimiento de sus propias incidencias, y sus datos de contacto. |
 | **Portal del comité** | Comunicados, documentos, estado de incidencias y mantenciones e informe mensual de su comunidad, solo en las secciones que la administración habilita. |
-| **Usuarios y roles** | Cinco roles, asignación de comunidades, activación y desactivación de cuentas, y auditoría de los cambios. |
+| **Usuarios y roles** | Cinco roles, asignación de comunidades, activación y desactivación de cuentas, verificación en dos pasos y auditoría de los cambios. |
 | **Dashboard** | Indicadores reales, actividad reciente y agenda con vencimientos de tareas, mantenciones, documentos y comunicados programados. |
 
 ## Aspectos técnicos destacados
 
 - **Aislamiento entre comunidades.** Todas las consultas pasan por `accesos/alcance.py`. Un registro de otra comunidad responde *404* aunque se escriba su id en la URL.
 - **Permisos en el servidor.** Cada vista valida los permisos de Django en el servidor. El menú y los botones solo se ocultan como ayuda visual.
+- **Verificación en dos pasos (MFA).** Códigos TOTP de una aplicación de autenticación y códigos de respaldo, sin dependencias externas. Es obligatoria para las cuentas privilegiadas y opcional para el resto del equipo.
 - **Archivos privados.** Fotos, certificados y documentos se guardan fuera de `static` y `media`, con nombres aleatorios. Solo se entregan mediante vistas que exigen sesión y alcance.
 - **Validación del contenido real de los archivos.** Se revisan los *magic bytes*, no solo la extensión. Los DOCX y XLSX se abren para verificar su estructura y se rechazan si traen macros.
 - **Correos sin exponer datos personales.** Cada residente recibe un correo individual, nunca una lista compartida. La publicación programada no se duplica aunque se ejecute dos veces.
 - **Portal aislado para proveedores.** Un middleware mantiene a la cuenta del proveedor dentro de `/portal/`. El proveedor solo ve sus trabajos confirmados. Lo mismo hace otro middleware con residentes (`/mi-comunidad/`) y comité (`/comite/`).
-- **Pruebas automatizadas.** 272 tests cubren flujos, permisos, alcance por comunidad y validación de archivos.
+- **Pruebas automatizadas.** 288 tests cubren flujos, permisos, alcance por comunidad y validación de archivos.
 
 ## Roles
 
@@ -78,6 +79,7 @@ Copia `.env.example` como referencia. La aplicación lee estas variables directa
 | `DJANGO_DEBUG` | `true` o `false` |
 | `DJANGO_ALLOWED_HOSTS` | Dominios permitidos, separados por coma |
 | `DJANGO_PRIVATE_MEDIA_ROOT` | Carpeta de archivos privados. Por defecto es `privado/` |
+| `DJANGO_MFA_OBLIGATORIO` | `true` exige la verificación en dos pasos a las cuentas privilegiadas. Por defecto es `true` cuando `DJANGO_DEBUG=false` y `false` en desarrollo |
 | `DJANGO_EMAIL_BACKEND` y `DJANGO_EMAIL_*` | Servidor de correo para los comunicados. Por defecto los correos se muestran en la consola en vez de enviarse (ver `.env.example`) |
 
 ### Tareas programadas
@@ -189,12 +191,20 @@ python manage.py test
 - Las cuentas del comité se crean en Usuarios con el rol *Comité de administración* y su comunidad. En `/gestion/portales/comite/` se elige qué ve cada comité: comunicados, documentos, incidencias, mantenciones, informe mensual y, desactivado por defecto, el resumen financiero.
 - Los informes del comité usan los mismos cálculos del módulo Informes, sin responsables, sin la unidad de quien reportó y sin costos si Finanzas no está habilitado. Cada consulta queda en el historial de Informes.
 
+### Verificación en dos pasos
+- Funciona con Google Authenticator, Microsoft Authenticator, Authy u otra aplicación TOTP (RFC 6238, códigos de 6 dígitos cada 30 segundos). Se activa en *Seguridad de la cuenta*, desde el nombre de usuario en la barra superior (`/cuenta/seguridad/`), ingresando la clave de configuración en la aplicación.
+- Es obligatoria para superusuarios, cuentas con acceso al admin de Django, administradores generales y de comunidad, y quien gestiona usuarios. Si una de estas cuentas aún no la tiene, al entrar solo puede activarla o salir. Las cuentas que la activan voluntariamente también la usan siempre.
+- Un middleware exige el código antes de cualquier otra ruta, incluido `/admin/`. Al verificar se renueva el identificador de sesión.
+- Al activarla se entregan 10 códigos de respaldo de un solo uso, que se muestran una sola vez y se guardan como HMAC. El secreto TOTP se guarda cifrado con una clave derivada de `SECRET_KEY`. Si se rota la clave, la anterior debe quedar en `SECRET_KEY_FALLBACKS`.
+- Un código ya usado no se acepta otra vez. Tras 5 intentos fallidos se bloquea 15 minutos y se cierra la sesión.
+- Generar nuevos códigos de respaldo o desactivarla pide un código actual. Las cuentas privilegiadas no pueden desactivarla. Si alguien pierde el teléfono, quien gestiona usuarios la restablece desde la ficha y la persona la vincula otra vez al entrar.
+- Activar, desactivar, restablecer, usar un código de respaldo y los bloqueos quedan en la auditoría de accesos. `python manage.py check --deploy` advierte si no es obligatoria.
+
 ## Estado y próximos pasos
 
-Completado: los módulos de la tabla de funcionalidades, el sistema de roles y el aislamiento entre comunidades.
+Completado: los módulos de la tabla de funcionalidades, el sistema de roles, el aislamiento entre comunidades y la verificación en dos pasos.
 
 Pendiente según la especificación:
-- MFA para cuentas privilegiadas, exigido antes de pasar a producción
 - Despliegue en producción
 
 Todos los datos de desarrollo son ficticios.

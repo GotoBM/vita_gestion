@@ -1,0 +1,22 @@
+{% extends 'admin_vita/_acceso.html' %}
+{% block titulo %}Activar verificación en dos pasos{% endblock %}
+{% block tarjeta %}
+<h2>Activa la verificación en dos pasos</h2>
+<p class="intro">{% if obligatorio %}Tu cuenta tiene permisos de administración, por eso necesita un segundo paso al entrar.{% else %}Agrega un segundo paso al iniciar sesión para proteger tu cuenta.{% endif %} Toma un par de minutos.</p>
+{% if error %}<div class="login-errors">{{ error }}</div>{% endif %}
+<ol class="mfa-pasos">
+  <li>Instala una aplicación de autenticación en tu teléfono: Google Authenticator, Microsoft Authenticator, Authy u otra compatible.</li>
+  <li>En la aplicación elige <em>Agregar cuenta</em> → <em>Ingresar una clave de configuración</em> y escribe esta clave (basada en tiempo):
+    <code class="mfa-clave" id="clave">{{ secreto }}</code>
+    <a class="mfa-enlace" href="{{ uri }}"><i class="bi bi-phone"></i> Si estás en el teléfono, toca aquí para abrir la aplicación</a></li>
+  <li>Escribe el código de 6 dígitos que muestra la aplicación.</li>
+</ol>
+<form method="post" autocomplete="off">{% csrf_token %}
+  {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
+  <div class="login-field"><label for="id_codigo">Código de la aplicación</label>
+    <input class="mfa-codigo" type="text" name="codigo" id="id_codigo" inputmode="numeric" autocomplete="one-time-code" maxlength="7" autofocus required></div>
+  <button class="login-submit" type="submit">Activar <i class="bi bi-shield-check"></i></button>
+</form>
+{% if obligatorio %}<form method="post" action="{% url 'salir' %}">{% csrf_token %}<button class="login-secundario" type="submit">Hacerlo después y salir</button></form>
+{% else %}<a class="login-secundario" href="{% url 'cuenta:seguridad' %}">Cancelar</a>{% endif %}
+{% endblock %}
