@@ -1,0 +1,17 @@
+{% extends 'portales/base.html' %}
+{% block title %}{{ c.titulo }}{% endblock %}
+{% block content %}
+<p class="portal-back"><a class="text-link" href="{% if portal == 'comite' %}{% url 'portal_comite:comunicados' %}?{{ qs }}{% else %}{% url 'portal_residente:comunicados' %}{% endif %}"><i class="bi bi-arrow-left"></i> Comunicados</a></p>
+<article class="detail-panel ptl-articulo">
+  <p class="eyebrow">{{ c.get_tipo_display|upper }}{% if c.prioridad != 'normal' %} · {{ c.get_prioridad_display|upper }}{% endif %}</p>
+  <h1>{{ c.titulo }}</h1>
+  <p class="op-muted">Publicado el {{ c.publicado_en|date:'d-m-Y H:i' }}{% if c.expira %} · visible hasta el {{ c.expira|date:'d-m-Y' }}{% endif %}</p>
+  <div class="ptl-contenido">{{ c.contenido|linebreaks }}</div>
+  {% if c.adjuntos.all %}
+  <h2 class="fin-subtitulo">Adjuntos</h2>
+  <ul class="ptl-adjuntos">
+    {% for a in c.adjuntos.all %}<li><i class="bi bi-paperclip"></i> <a class="text-link" href="{% if portal == 'comite' %}{% url 'portal_comite:adjunto' c.pk a.pk %}{% else %}{% url 'portal_residente:adjunto' c.pk a.pk %}{% endif %}" target="_blank" rel="noopener">{{ a.nombre_original }}</a></li>{% endfor %}
+  </ul>
+  {% endif %}
+</article>
+{% endblock %}

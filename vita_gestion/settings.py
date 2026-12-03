@@ -48,6 +48,7 @@ INSTALLED_APPS = [
     'comunicaciones',
     'finanzas',
     'informes',
+    'portales',
     'accesos',  # al final: sincroniza los roles cuando ya existen todos los permisos
 ]
 
@@ -57,6 +58,7 @@ MIDDLEWARE = [
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
     'django.contrib.auth.middleware.AuthenticationMiddleware',
+    'portales.middleware.PortalesMiddleware',
     'proveedores.middleware.PortalProveedorMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
@@ -75,6 +77,7 @@ TEMPLATES = [
                 'django.template.context_processors.request',
                 'django.contrib.auth.context_processors.auth',
                 'django.contrib.messages.context_processors.messages',
+                'portales.contexto.portal_comite',
             ],
         },
     },

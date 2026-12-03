@@ -15,6 +15,7 @@ ADMIN_GENERAL = 'admin_general'
 ADMIN_COMUNIDAD = 'admin_comunidad'
 ADMINISTRATIVO = 'administrativo'
 OPERATIVO = 'operativo'
+COMITE = 'comite'
 
 ROLES = {
     ADMIN_GENERAL: {
@@ -72,6 +73,14 @@ ROLES = {
         'global': False,
         'apps_completas': [],
         'permisos': ['comunidades.view_comunidad', 'incidencias.add_incidencia'],
+    },
+    COMITE: {
+        'nombre': 'Comité de administración',
+        'descripcion': 'Integrante del comité de una comunidad. Entra solo a su portal, donde ve lo que la administración habilitó para esa comunidad: comunicados, documentos aprobados, estado de incidencias y mantenciones e informes.',
+        'global': False,
+        # Sin permisos de gestión: lo que ve en su portal lo define PermisoComite por comunidad.
+        'apps_completas': [],
+        'permisos': [],
     },
 }
 

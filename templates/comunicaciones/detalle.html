@@ -82,7 +82,7 @@
 
     {% if com.canal_correo and com.estado == 'publicado' or com.canal_correo and com.estado == 'archivado' %}
     <section class="detail-panel">
-      <div class="panel-heading"><h2>Envíos por correo</h2><span class="result-count">{{ conteo_envios.enviados }} enviado{{ conteo_envios.enviados|pluralize }}{% if conteo_envios.errores %} · {{ conteo_envios.errores }} con error{% endif %}{% if conteo_envios.sin_correo %} · {{ conteo_envios.sin_correo }} sin correo{% endif %}</span></div>
+      <div class="panel-heading"><h2>Envíos por correo</h2><span class="result-count">{{ conteo_envios.enviados }} enviado{{ conteo_envios.enviados|pluralize }}{% if conteo_envios.errores %} · {{ conteo_envios.errores }} con error{% endif %}{% if conteo_envios.sin_correo %} · {{ conteo_envios.sin_correo }} sin correo{% endif %}{% if conteo_envios.omitidos %} · {{ conteo_envios.omitidos }} no desea{{ conteo_envios.omitidos|pluralize:'n' }} correos{% endif %}</span></div>
       <p class="op-muted com-nota">El correo solo informa si el servidor aceptó el mensaje; la entrega y la lectura no se pueden confirmar por este canal.</p>
       {% if conteo_envios.errores and puede_modificar and com.estado == 'publicado' %}
       <form method="post" action="{% url 'comunicaciones:reintentar' com.pk %}" class="com-reintentar">{% csrf_token %}<button class="button-secondary" type="submit"><i class="bi bi-arrow-repeat"></i> Reintentar {{ conteo_envios.errores }} con error</button></form>

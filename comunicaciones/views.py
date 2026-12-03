@@ -192,6 +192,7 @@ def detalle(request, pk):
             'enviados': conteo_envios.get(EnvioComunicado.Estado.ENVIADO, 0),
             'errores': conteo_envios.get(EnvioComunicado.Estado.ERROR, 0),
             'sin_correo': conteo_envios.get(EnvioComunicado.Estado.SIN_CORREO, 0),
+            'omitidos': conteo_envios.get(EnvioComunicado.Estado.OMITIDO, 0),
             'pendientes': conteo_envios.get(EnvioComunicado.Estado.PENDIENTE, 0),
         },
         'historial': com.historial.select_related('usuario')[:40],

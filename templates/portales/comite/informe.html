@@ -1,0 +1,18 @@
+{% extends 'portales/base.html' %}
+{% block title %}Informe mensual{% endblock %}
+{% block content %}
+<section class="page-heading">
+  <div><p class="eyebrow">INFORME MENSUAL</p><h1>{{ comunidad.nombre }}</h1><p class="page-subtitle">Incluye solo las secciones habilitadas para el comité.</p></div>
+  <div class="inc-heading-actions"><a class="button-secondary" href="?{{ qs }}&periodo={{ periodo.valor }}&formato=pdf" target="_blank" rel="noopener"><i class="bi bi-printer"></i> Imprimir o guardar PDF</a></div>
+</section>
+<div class="fin-selector">
+  <div class="fin-periodo" role="group" aria-label="Mes">
+    <a class="fin-flecha" href="?{{ qs }}&periodo={{ periodo_anterior }}" aria-label="Mes anterior"><i class="bi bi-chevron-left"></i></a>
+    <strong>{{ periodo.etiqueta }}</strong>
+    <a class="fin-flecha" href="?{{ qs }}&periodo={{ periodo_siguiente }}" aria-label="Mes siguiente"><i class="bi bi-chevron-right"></i></a>
+  </div>
+</div>
+<article class="detail-panel inf-mensual">
+  {% include 'informes/_cuerpo_mensual.html' %}
+</article>
+{% endblock %}

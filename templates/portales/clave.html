@@ -1,0 +1,17 @@
+{% extends 'portales/base.html' %}
+{% block title %}Cambiar contraseña{% endblock %}
+{% block content %}
+<section class="page-heading"><div><p class="eyebrow">CUENTA</p><h1>Cambiar contraseña</h1></div></section>
+<form method="post" class="detail-panel vita-form ptl-form" novalidate>
+  {% csrf_token %}
+  {% for field in form %}
+  <div class="form-field">
+    <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+    {{ field }}
+    {% for e in field.errors %}<small class="field-error">{{ e }}</small>{% endfor %}
+  </div>
+  {% endfor %}
+  <p class="op-muted">Usa al menos 8 caracteres; evita datos personales y contraseñas comunes.</p>
+  <div class="form-actions"><button class="button-primary" type="submit">Guardar contraseña</button></div>
+</form>
+{% endblock %}

@@ -217,7 +217,9 @@ def informe_incidencias(usuario, filtros):
                   ('Estado', 'texto'), ('Días en resolver', 'numero')]
     for i in incidencias:
         resolucion = round((i.resuelta_en - i.fecha_reporte).total_seconds() / 86400, 1) if i.resuelta_en else None
-        ubicacion = i.ubicacion + (f' · unidad {i.unidad.identificador}' if i.unidad else '')
+        # El comité ve el estado general, no qué unidad reportó (dato personal del residente).
+        con_unidad = i.unidad and not getattr(usuario, 'es_comite', False)
+        ubicacion = i.ubicacion + (f' · unidad {i.unidad.identificador}' if con_unidad else '')
         r.filas.append([i.codigo, i.titulo, i.comunidad.nombre, ubicacion, i.get_categoria_display(),
                         i.get_prioridad_display(), timezone.localtime(i.fecha_reporte).date(),
                         nombre_usuario(i.responsable), i.get_estado_display(), resolucion])

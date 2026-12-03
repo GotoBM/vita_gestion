@@ -1,0 +1,58 @@
+{% load static %}<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Inicio{% endblock %} | {% if portal == 'comite' %}Portal del comité{% else %}Mi comunidad{% endif %} · Vita Gestión</title>
+  <link rel="stylesheet" href="{% static 'vendor/bootstrap-icons/bootstrap-icons.css' %}">
+  <link rel="stylesheet" href="{% static 'css/admin_vita.css' %}">
+</head>
+<body class="vita-admin portal">
+  <header class="portal-top">
+    {% if portal == 'comite' %}
+    <a class="portal-brand" href="{% url 'portal_comite:inicio' %}?{{ qs }}">
+      <span class="brand-mark"><i class="bi bi-buildings"></i></span>
+      <span><strong>Vita</strong> <small>Portal del comité</small></span>
+    </a>
+    {% else %}
+    <a class="portal-brand" href="{% url 'portal_residente:inicio' %}">
+      <span class="brand-mark"><i class="bi bi-buildings"></i></span>
+      <span><strong>Vita</strong> <small>Mi comunidad</small></span>
+    </a>
+    {% endif %}
+    <div class="portal-user">
+      <span><i class="bi bi-person-circle"></i> {{ request.user.get_full_name|default:request.user.username }}</span>
+      <form method="post" action="{% url 'salir' %}">{% csrf_token %}<button type="submit" class="button-secondary"><i class="bi bi-box-arrow-right"></i> Salir</button></form>
+    </div>
+  </header>
+  <nav class="ptl-nav" aria-label="Secciones del portal">
+    {% if portal == 'comite' %}
+      <a href="{% url 'portal_comite:inicio' %}?{{ qs }}" class="{% if seccion == 'inicio' %}is-current{% endif %}"><i class="bi bi-house"></i> Inicio</a>
+      {% if permisos.comunicados %}<a href="{% url 'portal_comite:comunicados' %}?{{ qs }}" class="{% if seccion == 'comunicados' %}is-current{% endif %}"><i class="bi bi-megaphone"></i> Comunicados</a>{% endif %}
+      {% if permisos.documentos %}<a href="{% url 'portal_comite:documentos' %}?{{ qs }}" class="{% if seccion == 'documentos' %}is-current{% endif %}"><i class="bi bi-folder2"></i> Documentos</a>{% endif %}
+      {% if permisos.incidencias %}<a href="{% url 'portal_comite:incidencias' %}?{{ qs }}" class="{% if seccion == 'incidencias' %}is-current{% endif %}"><i class="bi bi-exclamation-diamond"></i> Incidencias</a>{% endif %}
+      {% if permisos.mantenciones %}<a href="{% url 'portal_comite:mantenciones' %}?{{ qs }}" class="{% if seccion == 'mantenciones' %}is-current{% endif %}"><i class="bi bi-tools"></i> Mantenciones</a>{% endif %}
+      {% if permisos.informes %}<a href="{% url 'portal_comite:informe' %}?{{ qs }}" class="{% if seccion == 'informes' %}is-current{% endif %}"><i class="bi bi-journal-text"></i> Informe mensual</a>{% endif %}
+      <a href="{% url 'portal_comite:clave' %}" class="{% if seccion == 'clave' %}is-current{% endif %}"><i class="bi bi-key"></i> Contraseña</a>
+    {% else %}
+      <a href="{% url 'portal_residente:inicio' %}" class="{% if seccion == 'inicio' %}is-current{% endif %}"><i class="bi bi-house"></i> Inicio</a>
+      <a href="{% url 'portal_residente:comunicados' %}" class="{% if seccion == 'comunicados' %}is-current{% endif %}"><i class="bi bi-megaphone"></i> Comunicados</a>
+      <a href="{% url 'portal_residente:documentos' %}" class="{% if seccion == 'documentos' %}is-current{% endif %}"><i class="bi bi-folder2"></i> Documentos</a>
+      <a href="{% url 'portal_residente:incidencias' %}" class="{% if seccion == 'incidencias' %}is-current{% endif %}"><i class="bi bi-exclamation-diamond"></i> Mis reportes</a>
+      <a href="{% url 'portal_residente:perfil' %}" class="{% if seccion == 'perfil' %}is-current{% endif %}"><i class="bi bi-person"></i> Mi perfil</a>
+    {% endif %}
+  </nav>
+  <main class="portal-main">
+    {% if portal == 'comite' and comunidades|length > 1 %}
+    <form method="get" class="ptl-comunidad">
+      <label for="ptl-comunidad">Comunidad</label>
+      <select id="ptl-comunidad" name="comunidad" onchange="this.form.submit()">
+        {% for c in comunidades %}<option value="{{ c.pk }}" {% if c.pk == comunidad.pk %}selected{% endif %}>{{ c.nombre }}</option>{% endfor %}
+      </select>
+    </form>
+    {% endif %}
+    {% for message in messages %}<div class="vita-message{% if message.tags == 'error' %} is-error{% endif %}">{{ message }}</div>{% endfor %}
+    {% block content %}{% endblock %}
+  </main>
+</body>
+</html>

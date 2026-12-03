@@ -1,0 +1,24 @@
+{% extends 'portales/base.html' %}
+{% block title %}Reportar un problema{% endblock %}
+{% block content %}
+<p class="portal-back"><a class="text-link" href="{% url 'portal_residente:incidencias' %}"><i class="bi bi-arrow-left"></i> Mis reportes</a></p>
+<section class="page-heading"><div><p class="eyebrow">INCIDENCIAS</p><h1>Reportar un problema</h1><p class="page-subtitle">La administración lo revisa y te muestra aquí su avance. Para emergencias llama a conserjería.</p></div></section>
+<form method="post" enctype="multipart/form-data" class="detail-panel vita-form ptl-form" novalidate>
+  {% csrf_token %}
+  {% if form.non_field_errors %}<div class="vita-message is-error">{{ form.non_field_errors|join:' ' }}</div>{% endif %}
+  <div class="form-grid">
+    {% for field in form %}{% if field.name == 'unidad' or field.name == 'categoria' %}
+    <div class="form-field"><label for="{{ field.id_for_label }}">{{ field.label }} <span>*</span></label>{{ field }}{% for e in field.errors %}<small class="field-error">{{ e }}</small>{% endfor %}</div>
+    {% endif %}{% endfor %}
+  </div>
+  {% for field in form %}{% if field.name != 'unidad' and field.name != 'categoria' %}
+  <div class="form-field">
+    <label for="{{ field.id_for_label }}">{{ field.label }}{% if field.field.required %} <span>*</span>{% endif %}</label>
+    {{ field }}
+    {% if field.help_text %}<small class="field-help">{{ field.help_text }}</small>{% endif %}
+    {% for e in field.errors %}<small class="field-error">{{ e }}</small>{% endfor %}
+  </div>
+  {% endif %}{% endfor %}
+  <div class="form-actions"><button class="button-primary" type="submit"><i class="bi bi-send"></i> Enviar reporte</button></div>
+</form>
+{% endblock %}

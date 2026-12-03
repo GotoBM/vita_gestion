@@ -1,3 +1,4 @@
+from django.conf import settings
 from django.db import models
 from django.db.models import Q
 from comunidades.models import Unidad
@@ -13,6 +14,12 @@ class Residente(models.Model):
     telefono = models.CharField('Teléfono', max_length=30, blank=True)
     estado = models.CharField(max_length=10, choices=Estado.choices, default=Estado.ACTIVO)
     observaciones = models.TextField('Observaciones internas', blank=True)
+    usuario = models.OneToOneField(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name='residente',
+        help_text='Cuenta con la que entra al portal de residentes.')
+    recibe_correos = models.BooleanField(
+        'Recibir comunicados por correo', default=True,
+        help_text='Los comunicados urgentes llegan por correo igual.')
     creado = models.DateTimeField(auto_now_add=True)
     actualizado = models.DateTimeField(auto_now=True)
 

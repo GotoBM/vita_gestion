@@ -1,0 +1,31 @@
+{% extends 'admin_vita/base_admin.html' %}
+{% block title %}Portal del comité · Configuración{% endblock %}
+{% block breadcrumb %}Configuración / Portal del comité{% endblock %}
+{% block content %}
+<section class="page-heading">
+  <div>
+    <p class="eyebrow">CONFIGURACIÓN</p>
+    <h1>Portal del comité</h1>
+    <p class="page-subtitle">Elige qué ve el comité de cada comunidad. Las cuentas se crean en Usuarios con el rol «Comité de administración» y la comunidad asignada. El comité nunca ve datos personales de residentes ni remuneraciones.</p>
+  </div>
+</section>
+{% include 'accesos/_subnav.html' %}
+{% for message in messages %}<div class="vita-message{% if message.tags == 'error' %} is-error{% endif %}">{{ message }}</div>{% endfor %}
+
+{% for f in filas %}
+<form method="post" class="detail-panel ptl-permisos">
+  {% csrf_token %}
+  <input type="hidden" name="comunidad" value="{{ f.comunidad.pk }}">
+  <div class="panel-heading">
+    <h2>{{ f.comunidad.nombre }}</h2>
+    <span class="result-count">{% for u in f.miembros %}{{ u.get_full_name|default:u.username }}{% if not forloop.last %}, {% endif %}{% empty %}Sin integrantes con cuenta{% endfor %}</span>
+  </div>
+  <div class="ptl-checks">
+    {% for field in f.form %}<label for="{{ field.id_for_label }}">{{ field }} <span>{{ field.label }}{% if field.help_text %}<small class="op-muted"> · {{ field.help_text }}</small>{% endif %}</span></label>{% endfor %}
+  </div>
+  <div class="form-actions"><button class="button-secondary" type="submit">Guardar</button></div>
+</form>
+{% empty %}
+<div class="community-empty"><i class="bi bi-buildings"></i><h2>No tienes comunidades a cargo</h2></div>
+{% endfor %}
+{% endblock %}

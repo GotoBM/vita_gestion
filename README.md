@@ -1,6 +1,6 @@
 # Vita Gestión · Plataforma de administración de comunidades
 
-Aplicación web en Django para administrar condominios y comunidades: residentes, tareas, incidencias, mantenciones, proveedores, documentos y comunicados, con roles y aislamiento de datos entre comunidades. Incluye un sitio institucional con catálogo de servicios y un portal separado para proveedores externos.
+Aplicación web en Django para administrar condominios y comunidades: residentes, tareas, incidencias, mantenciones, proveedores, documentos y comunicados, con roles y aislamiento de datos entre comunidades. Incluye un sitio institucional con catálogo de servicios y portales separados para proveedores externos, residentes y el comité de administración.
 
 Proyecto Integrado · Analista Programador, INACAP (2026).
 
@@ -18,7 +18,9 @@ Proyecto Integrado · Analista Programador, INACAP (2026).
 | **Comunicaciones** | Comunicados por portal y correo, con aprobación de los importantes, urgentes y masivos, publicación programada y registro de cada envío. |
 | **Finanzas** | Ingresos y egresos por comunidad, cuentas por pagar y cobrar, gastos comunes y morosidad por unidad, presupuesto anual contra lo real, importación CSV desde ComunidadFeliz o Swappi y exportación. |
 | **Informes** | Informes por módulo y resumen general con filtros, informe mensual de comunidad, impresión a PDF, exportación a Excel y CSV, envío mensual programado por correo e historial de cada generación. |
-| **Usuarios y roles** | Cuatro roles, asignación de comunidades, activación y desactivación de cuentas, y auditoría de los cambios. |
+| **Portal de residentes** | Comunicados que le corresponden, documentos publicados para residentes, mantenciones próximas, reporte de problemas con fotos y seguimiento de sus propias incidencias, y sus datos de contacto. |
+| **Portal del comité** | Comunicados, documentos, estado de incidencias y mantenciones e informe mensual de su comunidad, solo en las secciones que la administración habilita. |
+| **Usuarios y roles** | Cinco roles, asignación de comunidades, activación y desactivación de cuentas, y auditoría de los cambios. |
 | **Dashboard** | Indicadores reales, actividad reciente y agenda con vencimientos de tareas, mantenciones, documentos y comunicados programados. |
 
 ## Aspectos técnicos destacados
@@ -28,8 +30,8 @@ Proyecto Integrado · Analista Programador, INACAP (2026).
 - **Archivos privados.** Fotos, certificados y documentos se guardan fuera de `static` y `media`, con nombres aleatorios. Solo se entregan mediante vistas que exigen sesión y alcance.
 - **Validación del contenido real de los archivos.** Se revisan los *magic bytes*, no solo la extensión. Los DOCX y XLSX se abren para verificar su estructura y se rechazan si traen macros.
 - **Correos sin exponer datos personales.** Cada residente recibe un correo individual, nunca una lista compartida. La publicación programada no se duplica aunque se ejecute dos veces.
-- **Portal aislado para proveedores.** Un middleware mantiene a la cuenta del proveedor dentro de `/portal/`. El proveedor solo ve sus trabajos confirmados.
-- **Pruebas automatizadas.** 252 tests cubren flujos, permisos, alcance por comunidad y validación de archivos.
+- **Portal aislado para proveedores.** Un middleware mantiene a la cuenta del proveedor dentro de `/portal/`. El proveedor solo ve sus trabajos confirmados. Lo mismo hace otro middleware con residentes (`/mi-comunidad/`) y comité (`/comite/`).
+- **Pruebas automatizadas.** 272 tests cubren flujos, permisos, alcance por comunidad y validación de archivos.
 
 ## Roles
 
@@ -39,6 +41,7 @@ Proyecto Integrado · Analista Programador, INACAP (2026).
 | Administrador de comunidad | Sus comunidades asignadas | Gestionar residentes, tareas, incidencias, mantenciones, documentos, comunicados y finanzas (incluidos presupuesto, importación y exportación) e informes, incluidos los envíos programados. También confirma, valida, aprueba y evalúa proveedores |
 | Personal administrativo | Sus comunidades asignadas | Registrar, editar y redactar comunicados, registrar movimientos financieros y generar informes. No confirma mantenciones, no valida cierres y no aprueba documentos ni comunicados importantes |
 | Personal operativo | Solo lo que tiene asignado | Actualizar lo asignado y reportar incidencias |
+| Comité de administración | Su comunidad, en el portal `/comite/` | Consultar las secciones que la administración habilita. Sin datos personales de residentes ni remuneraciones, y sin permisos de gestión |
 
 Los roles se definen en `accesos/roles.py` como grupos de Django. Se sincronizan en cada `migrate`, o a mano con `python manage.py sincronizar_roles`. Una cuenta sin rol solo ve lo que tiene asignado.
 
@@ -117,6 +120,9 @@ python manage.py test
 | `/gestion/informes/` | Informes por módulo, informe mensual (`mensual/`), programados e historial |
 | `/gestion/configuracion/usuarios/` | Usuarios, roles y auditoría |
 | `/portal/` | Portal del proveedor |
+| `/mi-comunidad/` | Portal de residentes |
+| `/comite/` | Portal del comité |
+| `/gestion/portales/comite/` | Secciones habilitadas para el comité de cada comunidad |
 
 ## Detalle por módulo
 
@@ -176,12 +182,18 @@ python manage.py test
 - Informes programados: el informe mensual llega por correo el día elegido. Cada destinatario lo recibe con sus propios permisos, y antes de cada envío se revisa que siga activo, con permiso, con acceso a la comunidad y con correo registrado.
 - Cada generación, impresión, exportación y envío queda en el historial del módulo.
 
+### Portales de residentes y comité
+- El acceso del residente se crea desde su ficha (usuario y contraseña que la administración entrega por un canal seguro). Exige un residente activo con una relación vigente. Quitar el acceso desactiva la cuenta sin borrarla.
+- El residente ve solo los comunicados que le habrían llegado por correo, los documentos vigentes con visibilidad para residentes de sus comunidades y solo sus propias incidencias, con su avance. Puede reportar un problema de su unidad con hasta 3 fotos, cambiar su contraseña y actualizar su correo y teléfono.
+- El residente puede dejar de recibir correos; los comunicados urgentes le llegan igual y el envío omitido queda registrado.
+- Las cuentas del comité se crean en Usuarios con el rol *Comité de administración* y su comunidad. En `/gestion/portales/comite/` se elige qué ve cada comité: comunicados, documentos, incidencias, mantenciones, informe mensual y, desactivado por defecto, el resumen financiero.
+- Los informes del comité usan los mismos cálculos del módulo Informes, sin responsables, sin la unidad de quien reportó y sin costos si Finanzas no está habilitado. Cada consulta queda en el historial de Informes.
+
 ## Estado y próximos pasos
 
 Completado: los módulos de la tabla de funcionalidades, el sistema de roles y el aislamiento entre comunidades.
 
 Pendiente según la especificación:
-- Portales de Comité y de Residente
 - MFA para cuentas privilegiadas, exigido antes de pasar a producción
 - Despliegue en producción
 

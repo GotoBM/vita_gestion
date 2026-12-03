@@ -1,0 +1,28 @@
+{% extends 'portales/base.html' %}
+{% block title %}Documentos{% endblock %}
+{% block content %}
+<section class="page-heading"><div>
+  <p class="eyebrow">DOCUMENTOS</p><h1>Documentos{% if portal == 'comite' %} de {{ comunidad.nombre }}{% endif %}</h1>
+  <p class="page-subtitle">{% if portal == 'comite' %}Documentos vigentes que la administración compartió con el comité.{% else %}Reglamentos, actas y otros documentos que la administración publicó para los residentes.{% endif %}</p>
+</div></section>
+{% if documentos %}
+<div class="table-wrap op-table-wrap">
+  <table class="vita-table">
+    <thead><tr><th>Documento</th><th>Categoría</th><th>Comunidad</th><th>Actualizado</th><th></th></tr></thead>
+    <tbody>
+      {% for d in documentos %}
+      <tr>
+        <td><strong>{{ d.nombre }}</strong>{% if d.descripcion %}<br><small class="op-muted">{{ d.descripcion|truncatechars:120 }}</small>{% endif %}</td>
+        <td>{{ d.get_categoria_display }}</td>
+        <td>{% if d.comunidad %}{{ d.comunidad.nombre }}{% else %}General{% endif %}</td>
+        <td>{{ d.actualizado|date:'d-m-Y' }}</td>
+        <td>{% if d.version_actual %}<a class="text-link" href="{% if portal == 'comite' %}{% url 'portal_comite:documento' d.pk %}?{{ qs }}{% else %}{% url 'portal_residente:documento' d.pk %}{% endif %}" target="_blank" rel="noopener"><i class="bi bi-box-arrow-up-right"></i> Abrir</a>{% endif %}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+<div class="community-empty"><i class="bi bi-folder2-open"></i><h2>Aún no hay documentos publicados</h2><p>Cuando la administración comparta documentos, aparecerán aquí.</p></div>
+{% endif %}
+{% endblock %}

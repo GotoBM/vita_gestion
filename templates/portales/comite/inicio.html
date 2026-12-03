@@ -1,0 +1,45 @@
+{% extends 'portales/base.html' %}
+{% block content %}
+<section class="page-heading">
+  <div>
+    <p class="eyebrow">PORTAL DEL COMITÉ</p>
+    <h1>{{ comunidad.nombre }}</h1>
+    <p class="page-subtitle">Información que la administración habilitó para el comité. No incluye datos personales de residentes{% if not permisos.finanzas %} ni información financiera{% endif %}.</p>
+  </div>
+</section>
+
+{% if permisos.incidencias %}
+<section class="stats-grid" aria-label="Incidencias">
+  <a class="stat-card op-stat" href="{% url 'portal_comite:incidencias' %}?{{ qs }}"><span class="stat-label">Incidencias abiertas</span><strong class="stat-value">{{ incidencias.abiertas }}</strong><p class="stat-detail">Sin resolver a la fecha</p></a>
+  <div class="stat-card"><span class="stat-label">Reportadas este mes</span><strong class="stat-value">{{ incidencias.mes }}</strong></div>
+  <div class="stat-card"><span class="stat-label">Resueltas este mes</span><strong class="stat-value">{{ incidencias.resueltas_mes }}</strong></div>
+  {% if permisos.documentos %}<a class="stat-card op-stat" href="{% url 'portal_comite:documentos' %}?{{ qs }}"><span class="stat-label">Documentos disponibles</span><strong class="stat-value">{{ n_documentos }}</strong></a>{% endif %}
+</section>
+{% endif %}
+
+<div class="resident-detail-grid portal-grid">
+  {% if permisos.comunicados %}
+  <section class="detail-panel">
+    <div class="panel-heading"><h2>Comunicados recientes</h2><a class="text-link" href="{% url 'portal_comite:comunicados' %}?{{ qs }}">Ver todos</a></div>
+    {% for c in comunicados %}{% include 'portales/_comunicado_item.html' %}{% empty %}<p class="op-muted">No hay comunicados vigentes.</p>{% endfor %}
+  </section>
+  {% endif %}
+  {% if permisos.mantenciones %}
+  <section class="detail-panel">
+    <div class="panel-heading"><h2>Mantenciones próximas</h2><a class="text-link" href="{% url 'portal_comite:mantenciones' %}?{{ qs }}">Ver detalle</a></div>
+    {% for m in mantenciones %}
+    <div class="inc-tarea"><span><strong>{{ m.fecha_programada|date:'d-m-Y' }} · {{ m.plan.nombre }}</strong><small>{{ m.plan.instalacion }}</small></span><span class="op-estado mt-estado-{{ m.estado_visible.0 }}">{{ m.estado_visible.1 }}</span></div>
+    {% empty %}<p class="op-muted">No hay mantenciones pendientes en las próximas semanas.</p>{% endfor %}
+  </section>
+  {% endif %}
+</div>
+
+{% if permisos.informes %}
+<a class="inf-destacado portal-hechos" href="{% url 'portal_comite:informe' %}?{{ qs }}">
+  <span class="stat-icon olive"><i class="bi bi-journal-text"></i></span>
+  <div><strong>Informe mensual</strong><p>Resumen del mes con las secciones habilitadas para el comité. Se puede imprimir o guardar en PDF.</p></div>
+  <span class="text-link">Ver informe <i class="bi bi-arrow-right"></i></span>
+</a>
+{% endif %}
+{% if not permisos.habilitadas %}<div class="community-empty"><i class="bi bi-lock"></i><h2>Aún no hay secciones habilitadas</h2><p>La administración todavía no comparte información con el comité de esta comunidad.</p></div>{% endif %}
+{% endblock %}

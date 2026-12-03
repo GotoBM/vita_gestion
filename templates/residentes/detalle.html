@@ -185,6 +185,29 @@ Residentes / {{ residente.nombre_completo }}
 
 </div>
 
+{% if perms.residentes.change_residente %}
+<section class="detail-panel ptl-acceso">
+    <div class="panel-heading"><h2>Acceso al portal de residentes</h2>{% if residente.usuario %}<span class="community-state is-active">Con acceso</span>{% endif %}</div>
+    {% if residente.usuario %}
+    <p class="op-muted">Usuario: <strong>{{ residente.usuario.username }}</strong>. Ve los comunicados de su comunidad, los documentos publicados para residentes y solo sus propios reportes. No ve finanzas ni datos de otros residentes.{% if not residente.recibe_correos %} Pidió no recibir comunicados por correo (salvo urgentes).{% endif %}</p>
+    <form method="post" action="{% url 'portales:quitar_acceso_residente' residente.pk %}" onsubmit="return confirm('¿Quitar el acceso al portal? La cuenta quedará desactivada.');">{% csrf_token %}<button class="button-secondary" type="submit"><i class="bi bi-person-x"></i> Quitar acceso</button></form>
+    {% elif residente.estado == 'activo' %}
+    <p class="op-muted">Crea una cuenta para que el residente vea comunicados y documentos, reporte problemas y siga su estado. Entrégale el usuario y la contraseña por un canal seguro; podrá cambiarla desde su portal.</p>
+    <form method="post" action="{% url 'portales:crear_acceso_residente' residente.pk %}" class="op-estado-form" autocomplete="off">
+        {% csrf_token %}
+        <div class="form-grid">
+            <div class="form-field"><label for="id_usuario">{{ acceso_form.usuario.label }}</label>{{ acceso_form.usuario }}</div>
+            <div class="form-field"><label for="id_clave">{{ acceso_form.clave.label }}</label><input type="password" name="clave" id="id_clave" autocomplete="new-password" required></div>
+            <div class="form-field"><label for="id_clave2">{{ acceso_form.clave2.label }}</label><input type="password" name="clave2" id="id_clave2" autocomplete="new-password" required></div>
+        </div>
+        <div class="form-actions"><button class="button-secondary" type="submit"><i class="bi bi-person-plus"></i> Crear acceso</button></div>
+    </form>
+    {% else %}
+    <p class="op-muted">Reactiva al residente para darle acceso al portal.</p>
+    {% endif %}
+</section>
+{% endif %}
+
 <p class="form-back">
     <a class="text-link" href="{% url 'residentes:lista' %}">
         <i class="bi bi-arrow-left"></i> Volver al directorio

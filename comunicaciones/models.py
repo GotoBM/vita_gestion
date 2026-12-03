@@ -178,6 +178,7 @@ class EnvioComunicado(models.Model):
         ENVIADO = 'enviado', 'Enviado'
         ERROR = 'error', 'Error'
         SIN_CORREO = 'sin_correo', 'Sin correo registrado'
+        OMITIDO = 'omitido', 'No desea correos'
 
     comunicado = models.ForeignKey(Comunicado, on_delete=models.CASCADE, related_name='envios')
     residente = models.ForeignKey(Residente, on_delete=models.SET_NULL, null=True, related_name='comunicados_recibidos')

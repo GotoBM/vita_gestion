@@ -12,6 +12,7 @@ from django.views.decorators.http import require_POST
 from datetime import date
 
 from accesos.alcance import comunidades_de, ids_comunidades, es_global, limitar_unidades, residentes_de
+from proveedores.forms import AccesoPortalForm
 from .forms import ResidenteForm, RelacionUnidadForm
 from .models import Residente, RelacionUnidad
 from comunidades.models import Comunidad
@@ -121,6 +122,7 @@ def detalle(request, pk):
             'relaciones': relaciones,
             'fecha_hoy': date.today(),
             'admin_section': 'residentes',
+            'acceso_form': AccesoPortalForm(initial={'usuario': residente.correo}),
         }
     )
 

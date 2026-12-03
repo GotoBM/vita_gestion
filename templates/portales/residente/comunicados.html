@@ -1,0 +1,8 @@
+{% extends 'portales/base.html' %}
+{% block title %}Comunicados{% endblock %}
+{% block content %}
+<section class="page-heading"><div><p class="eyebrow">COMUNICADOS</p><h1>Comunicados</h1><p class="page-subtitle">Los avisos de la administración para tu comunidad y tu unidad.</p></div></section>
+<section class="detail-panel">
+  {% for c in comunicados %}{% include 'portales/_comunicado_item.html' %}{% empty %}<p class="op-muted">No hay comunicados vigentes.</p>{% endfor %}
+</section>
+{% endblock %}

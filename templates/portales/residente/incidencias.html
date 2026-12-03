@@ -1,0 +1,17 @@
+{% extends 'portales/base.html' %}
+{% block title %}Mis reportes{% endblock %}
+{% block content %}
+<section class="page-heading">
+  <div><p class="eyebrow">INCIDENCIAS</p><h1>Mis reportes</h1><p class="page-subtitle">Los problemas que reportaste y su estado. Solo tú y la administración los ven.</p></div>
+  {% if relaciones %}<div class="inc-heading-actions"><a class="button-primary" href="{% url 'portal_residente:reportar' %}"><i class="bi bi-plus-lg"></i> Reportar un problema</a></div>{% endif %}
+</section>
+{% if incidencias %}
+<section class="detail-panel">
+  {% for i in incidencias %}
+  <a class="inc-tarea" href="{% url 'portal_residente:incidencia' i.pk %}"><span><strong>{{ i.titulo }}</strong><small>{{ i.codigo }} · {{ i.comunidad.nombre }} · {{ i.ubicacion }} · {{ i.fecha_reporte|date:'d-m-Y' }}</small></span><span class="op-estado inc-estado-{{ i.estado }}">{{ i.get_estado_display }}</span></a>
+  {% endfor %}
+</section>
+{% else %}
+<div class="community-empty"><i class="bi bi-check2-circle"></i><h2>No has reportado problemas</h2><p>Si algo no funciona en tu unidad o en los espacios comunes, repórtalo aquí.</p></div>
+{% endif %}
+{% endblock %}

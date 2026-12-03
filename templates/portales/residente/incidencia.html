@@ -1,0 +1,32 @@
+{% extends 'portales/base.html' %}
+{% block title %}{{ inc.codigo }}{% endblock %}
+{% block content %}
+<p class="portal-back"><a class="text-link" href="{% url 'portal_residente:incidencias' %}"><i class="bi bi-arrow-left"></i> Mis reportes</a></p>
+<section class="page-heading">
+  <div><p class="eyebrow">{{ inc.codigo }} · {{ inc.get_categoria_display|upper }}</p><h1>{{ inc.titulo }}</h1><p class="page-subtitle">{{ inc.comunidad.nombre }}{% if inc.unidad %} · unidad {{ inc.unidad.identificador }}{% endif %} · {{ inc.ubicacion }}</p></div>
+  <span class="op-estado inc-estado-{{ inc.estado }}">{{ inc.get_estado_display }}</span>
+</section>
+<div class="resident-detail-grid portal-grid">
+  <section class="detail-panel">
+    <div class="panel-heading"><h2>Lo que reportaste</h2></div>
+    <p>{{ inc.descripcion|linebreaksbr }}</p>
+    {% if inc.fotos.all %}
+    <div class="ptl-fotos">{% for f in inc.fotos.all %}<a href="{% url 'portal_residente:foto' inc.pk f.pk %}" target="_blank" rel="noopener"><img src="{% url 'portal_residente:foto' inc.pk f.pk %}" alt="Fotografía {{ forloop.counter }} ({{ f.get_tipo_display|lower }})" loading="lazy"></a>{% endfor %}</div>
+    {% endif %}
+  </section>
+  <section class="detail-panel">
+    <div class="panel-heading"><h2>Avance</h2></div>
+    <ul class="ptl-avance">
+      <li class="is-hecho"><strong>Reportada</strong><small>{{ inc.fecha_reporte|date:'d-m-Y H:i' }}</small></li>
+      <li class="{% if inc.estado != 'reportada' %}is-hecho{% endif %}"><strong>En revisión por la administración</strong>{% if inc.estado == 'en_evaluacion' or inc.estado == 'asignada' %}<small>{{ inc.get_estado_display }}</small>{% endif %}</li>
+      <li class="{% if inc.estado == 'en_resolucion' or inc.resuelta_en %}is-hecho{% endif %}"><strong>En resolución</strong></li>
+      {% if inc.estado == 'no_procede' %}
+      <li class="is-hecho"><strong>No procede</strong>{% if inc.justificacion %}<small>{{ inc.justificacion }}</small>{% endif %}</li>
+      {% else %}
+      <li class="{% if inc.resuelta_en %}is-hecho{% endif %}"><strong>Resuelta</strong>{% if inc.resuelta_en %}<small>{{ inc.resuelta_en|date:'d-m-Y H:i' }}</small>{% endif %}</li>
+      <li class="{% if inc.cerrada_en %}is-hecho{% endif %}"><strong>Cerrada</strong>{% if inc.cerrada_en %}<small>{{ inc.cerrada_en|date:'d-m-Y H:i' }}</small>{% endif %}</li>
+      {% endif %}
+    </ul>
+  </section>
+</div>
+{% endblock %}

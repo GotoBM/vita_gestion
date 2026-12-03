@@ -16,6 +16,9 @@ urlpatterns = [
     path('gestion/finanzas/', include('finanzas.urls')),
     path('gestion/informes/', include('informes.urls')),
     path('portal/', include('proveedores.urls_portal')),
+    path('mi-comunidad/', include('portales.urls_residente')),
+    path('comite/', include('portales.urls_comite')),
+    path('gestion/portales/', include('portales.urls')),
     path('gestion/configuracion/usuarios/', include('accesos.urls')),
     path('salir/', LogoutView.as_view(), name='salir'),   # cierre de sesión (POST)
     path('', include('servicios.urls')),

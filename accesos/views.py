@@ -23,8 +23,8 @@ def auditar(request, afectado, accion):
 
 
 def equipo_interno():
-    # Las cuentas del portal de proveedores se administran desde la ficha de cada proveedor.
-    return Usuario.objects.filter(proveedor__isnull=True)
+    # Las cuentas de los portales de proveedores y residentes se administran desde sus fichas.
+    return Usuario.objects.filter(proveedor__isnull=True, residente__isnull=True)
 
 
 def puede_editar(actor, objetivo):

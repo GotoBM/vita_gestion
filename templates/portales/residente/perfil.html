@@ -1,0 +1,18 @@
+{% extends 'portales/base.html' %}
+{% block title %}Mi perfil{% endblock %}
+{% block content %}
+<section class="page-heading">
+  <div><p class="eyebrow">MI PERFIL</p><h1>{{ residente.nombre_completo }}</h1><p class="page-subtitle">Tus datos de contacto y cómo prefieres recibir los comunicados. Para cambiar tu nombre o tu unidad, habla con la administración.</p></div>
+  <div class="inc-heading-actions"><a class="button-secondary" href="{% url 'portal_residente:clave' %}"><i class="bi bi-key"></i> Cambiar contraseña</a></div>
+</section>
+<form method="post" class="detail-panel vita-form ptl-form" novalidate>
+  {% csrf_token %}
+  <div class="form-grid">
+    {% for field in form %}{% if field.name != 'recibe_correos' %}
+    <div class="form-field"><label for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{% if field.help_text %}<small class="field-help">{{ field.help_text }}</small>{% endif %}{% for e in field.errors %}<small class="field-error">{{ e }}</small>{% endfor %}</div>
+    {% endif %}{% endfor %}
+  </div>
+  <label class="inf-activo">{{ form.recibe_correos }} <span>{{ form.recibe_correos.label }} <small class="op-muted">({{ form.recibe_correos.help_text }} Siempre podrás verlos aquí.)</small></span></label>
+  <div class="form-actions"><button class="button-primary" type="submit">Guardar</button></div>
+</form>
+{% endblock %}

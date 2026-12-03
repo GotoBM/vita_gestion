@@ -1,0 +1,32 @@
+{% extends 'portales/base.html' %}
+{% block content %}
+<section class="page-heading">
+  <div>
+    <p class="eyebrow">MI COMUNIDAD</p>
+    <h1>Hola, {{ residente.nombres }}</h1>
+    <p class="page-subtitle">{% for r in relaciones %}{{ r.unidad.comunidad.nombre }} · unidad {{ r.unidad.identificador }}{% if r.unidad.torre %} (torre {{ r.unidad.torre }}){% endif %} · {{ r.get_tipo_display }}{% if not forloop.last %}<br>{% endif %}{% empty %}No tienes una unidad vigente asociada; contacta a la administración.{% endfor %}</p>
+  </div>
+  {% if relaciones %}<div class="inc-heading-actions"><a class="button-primary" href="{% url 'portal_residente:reportar' %}"><i class="bi bi-plus-lg"></i> Reportar un problema</a></div>{% endif %}
+</section>
+
+<div class="resident-detail-grid portal-grid">
+  <section class="detail-panel">
+    <div class="panel-heading"><h2>Comunicados recientes</h2><a class="text-link" href="{% url 'portal_residente:comunicados' %}">Ver todos</a></div>
+    {% for c in comunicados %}{% include 'portales/_comunicado_item.html' %}{% empty %}<p class="op-muted">No hay comunicados vigentes.</p>{% endfor %}
+  </section>
+
+  <section class="detail-panel">
+    <div class="panel-heading"><h2>Mis reportes</h2><a class="text-link" href="{% url 'portal_residente:incidencias' %}">Ver todos</a></div>
+    {% for i in incidencias %}
+    <a class="inc-tarea" href="{% url 'portal_residente:incidencia' i.pk %}"><span><strong>{{ i.titulo }}</strong><small>{{ i.codigo }} · {{ i.fecha_reporte|date:'d-m-Y' }}</small></span><span class="op-estado inc-estado-{{ i.estado }}">{{ i.get_estado_display }}</span></a>
+    {% empty %}<p class="op-muted">No has reportado problemas.</p>{% endfor %}
+  </section>
+</div>
+
+<section class="detail-panel portal-hechos">
+  <div class="panel-heading"><h2>Próximas mantenciones</h2><span class="result-count">próximos 60 días</span></div>
+  {% for m in mantenciones %}
+  <div class="inc-tarea"><span><strong>{{ m.fecha_programada|date:'d-m-Y' }} · {{ m.plan.nombre }}</strong><small>{{ m.plan.comunidad.nombre }} · {{ m.plan.instalacion }}</small></span><span class="op-estado mt-estado-{{ m.estado }}">{{ m.get_estado_display }}</span></div>
+  {% empty %}<p class="op-muted">No hay mantenciones programadas en los próximos días.</p>{% endfor %}
+</section>
+{% endblock %}

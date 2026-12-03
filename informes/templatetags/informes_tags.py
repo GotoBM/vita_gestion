@@ -46,3 +46,18 @@ def proporcion(parte, total):
         return max(2, round(parte * 100 / total)) if total else 0
     except (TypeError, ZeroDivisionError):
         return 0
+
+
+class Numerador:
+    """Numera secciones que pueden omitirse sin dejar saltos (1, 2, 3...)."""
+    def __init__(self):
+        self.n = 0
+
+    def siguiente(self):
+        self.n += 1
+        return self.n
+
+
+@register.simple_tag
+def numerador():
+    return Numerador()

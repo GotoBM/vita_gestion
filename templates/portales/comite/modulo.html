@@ -1,0 +1,15 @@
+{% extends 'portales/base.html' %}
+{% block title %}{{ titulo }}{% endblock %}
+{% block content %}
+<section class="page-heading">
+  <div><p class="eyebrow">{{ comunidad.nombre|upper }}</p><h1>{{ titulo }}</h1><p class="page-subtitle">Estado general del período, sin datos personales.</p></div>
+</section>
+<div class="fin-selector">
+  <div class="fin-periodo" role="group" aria-label="Mes">
+    <a class="fin-flecha" href="?{{ qs }}&periodo={{ periodo_anterior }}" aria-label="Mes anterior"><i class="bi bi-chevron-left"></i></a>
+    <strong>{{ periodo.etiqueta }}</strong>
+    <a class="fin-flecha" href="?{{ qs }}&periodo={{ periodo_siguiente }}" aria-label="Mes siguiente"><i class="bi bi-chevron-right"></i></a>
+  </div>
+</div>
+{% include 'informes/_cuerpo_reporte.html' %}
+{% endblock %}

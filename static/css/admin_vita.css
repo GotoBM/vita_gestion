@@ -828,3 +828,31 @@ button.fin-flecha{border:0;background:none;cursor:pointer;font:inherit}
 .inf-paginas{display:flex;gap:14px;align-items:center;justify-content:center;margin:16px 0}
 @media (max-width:900px){.inf-mensual .desgloses{grid-template-columns:1fr}.inf-destacado{flex-wrap:wrap}.inf-filtros .fin-periodo{margin-left:0}}
 .inf-fecha{white-space:nowrap}
+
+/* ===== Portales de residentes y comité ===== */
+.ptl-nav{display:flex;gap:4px;padding:0 28px;background:#fff;border-bottom:1px solid var(--line);overflow-x:auto}
+.ptl-nav a{display:inline-flex;align-items:center;gap:6px;padding:12px 12px;font-size:13px;color:var(--muted);text-decoration:none;border-bottom:2px solid transparent;white-space:nowrap}
+.ptl-nav a:hover{color:var(--forest)}
+.ptl-nav a.is-current{color:var(--forest);border-bottom-color:var(--forest);font-weight:600}
+.ptl-comunidad{display:flex;align-items:center;gap:10px;margin:0 0 16px;font-size:13px}
+.ptl-comunidad select{min-height:38px;border:1px solid var(--line);border-radius:9px;padding:6px 10px;font:inherit;background:#fff}
+.ptl-articulo h1{font:400 28px 'DM Serif Display',Georgia,serif;margin:4px 0}
+.ptl-contenido{font-size:14px;line-height:1.65;margin-top:16px}
+.ptl-adjuntos{list-style:none;padding:0;margin:0;display:grid;gap:6px;font-size:13px}
+.ptl-form{max-width:760px}
+.ptl-form textarea,.ptl-form input[type=text],.ptl-form input[type=email],.ptl-form input[type=password],.ptl-form select{width:100%}
+.ptl-fotos{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+.ptl-fotos img{width:120px;height:120px;object-fit:cover;border-radius:10px;border:1px solid var(--line)}
+.ptl-avance{list-style:none;margin:0;padding:0 0 0 18px;border-left:2px solid #e6e8e1;display:grid;gap:14px}
+.ptl-avance li{position:relative;font-size:13px;color:var(--muted)}
+.ptl-avance li::before{content:'';position:absolute;left:-25px;top:3px;width:12px;height:12px;border-radius:50%;background:#fff;border:2px solid #cfd3ca}
+.ptl-avance li.is-hecho{color:var(--charcoal)}
+.ptl-avance li.is-hecho::before{background:var(--forest);border-color:var(--forest)}
+.ptl-avance small{display:block;color:var(--muted);font-size:12px}
+.ptl-permisos{margin-bottom:14px}
+.ptl-checks{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}
+.ptl-checks label{display:flex;align-items:flex-start;gap:8px;font-size:13px}
+.ptl-checks input{width:16px;height:16px;margin:2px 0 0}
+.ptl-acceso{margin-top:18px}
+@media (max-width:700px){.ptl-nav{padding:0 12px}}
+.ptl-form>.form-field,.ptl-form>.form-grid+.form-field{margin-top:14px}.ptl-form .form-actions{margin-top:16px}
