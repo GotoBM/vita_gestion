@@ -71,6 +71,13 @@ def uri_otpauth(secreto, cuenta):
             f'&algorithm=SHA1&digits={DIGITOS}&period={PERIODO}')
 
 
+def qr_svg(uri):
+    """Código QR del enlace otpauth como SVG en línea (se genera en el servidor; el secreto no sale a terceros)."""
+    import segno
+    return segno.make(uri, error='m').svg_inline(scale=5, border=2, omitsize=True, dark='#2f4436', light='#ffffff',
+                                                 title='Código QR para la aplicación de autenticación')
+
+
 def secreto_legible(secreto):
     return ' '.join(secreto[i:i + 4] for i in range(0, len(secreto), 4))
 

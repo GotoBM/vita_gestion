@@ -6,8 +6,11 @@
 {% if error %}<div class="login-errors">{{ error }}</div>{% endif %}
 <ol class="mfa-pasos">
   <li>Instala una aplicación de autenticación en tu teléfono: Google Authenticator, Microsoft Authenticator, Authy u otra compatible.</li>
-  <li>En la aplicación elige <em>Agregar cuenta</em> → <em>Ingresar una clave de configuración</em> y escribe esta clave (basada en tiempo):
-    <code class="mfa-clave" id="clave">{{ secreto }}</code>
+  <li>En la aplicación elige <em>Agregar cuenta</em> y escanea este código QR:
+    <div class="mfa-qr">{{ qr }}</div>
+    <details class="mfa-manual"><summary>¿No puedes escanearlo? Ingresa la clave a mano</summary>
+      Elige <em>Ingresar una clave de configuración</em> (basada en tiempo) y escribe:
+      <code class="mfa-clave" id="clave">{{ secreto }}</code></details>
     <a class="mfa-enlace" href="{{ uri }}"><i class="bi bi-phone"></i> Si estás en el teléfono, toca aquí para abrir la aplicación</a></li>
   <li>Escribe el código de 6 dígitos que muestra la aplicación.</li>
 </ol>

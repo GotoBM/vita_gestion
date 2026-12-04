@@ -9,6 +9,7 @@ from django.contrib.auth.decorators import login_required
 from django.db import transaction
 from django.shortcuts import redirect, render, resolve_url
 from django.utils import timezone
+from django.utils.safestring import mark_safe
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_POST
@@ -131,6 +132,7 @@ def configurar(request):
             return redirect(f"{resolve_url('cuenta:codigos')}?next={quote(destino_seguro(request))}")
     return render(request, 'accesos/mfa/configurar.html', {
         'secreto': mfa.secreto_legible(secreto), 'uri': mfa.uri_otpauth(secreto, usuario.username),
+        'qr': mark_safe(mfa.qr_svg(mfa.uri_otpauth(secreto, usuario.username))),
         'error': error, 'obligatorio': mfa.debe_configurar(usuario), 'next': destino_seguro(request, '')})
 
 

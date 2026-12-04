@@ -27,7 +27,7 @@ Proyecto Integrado · Analista Programador, INACAP (2026).
 
 - **Aislamiento entre comunidades.** Todas las consultas pasan por `accesos/alcance.py`. Un registro de otra comunidad responde *404* aunque se escriba su id en la URL.
 - **Permisos en el servidor.** Cada vista valida los permisos de Django en el servidor. El menú y los botones solo se ocultan como ayuda visual.
-- **Verificación en dos pasos (MFA).** Códigos TOTP de una aplicación de autenticación y códigos de respaldo, sin dependencias externas. Es obligatoria para las cuentas privilegiadas y opcional para el resto del equipo.
+- **Verificación en dos pasos (MFA).** Códigos TOTP de una aplicación de autenticación, que se vincula escaneando un QR generado en el servidor, y códigos de respaldo. Es obligatoria para las cuentas privilegiadas y opcional para el resto del equipo.
 - **Archivos privados.** Fotos, certificados y documentos se guardan fuera de `static` y `media`, con nombres aleatorios. Solo se entregan mediante vistas que exigen sesión y alcance.
 - **Validación del contenido real de los archivos.** Se revisan los *magic bytes*, no solo la extensión. Los DOCX y XLSX se abren para verificar su estructura y se rechazan si traen macros.
 - **Correos sin exponer datos personales.** Cada residente recibe un correo individual, nunca una lista compartida. La publicación programada no se duplica aunque se ejecute dos veces.
@@ -52,6 +52,7 @@ Los roles se definen en `accesos/roles.py` como grupos de Django. Se sincronizan
 - SQLite en desarrollo
 - Plantillas de Django con HTML, CSS propio y JavaScript sin frameworks
 - Bootstrap Icons
+- segno (códigos QR para la verificación en dos pasos)
 
 ## Instalación (Windows)
 
@@ -192,7 +193,7 @@ python manage.py test
 - Los informes del comité usan los mismos cálculos del módulo Informes, sin responsables, sin la unidad de quien reportó y sin costos si Finanzas no está habilitado. Cada consulta queda en el historial de Informes.
 
 ### Verificación en dos pasos
-- Funciona con Google Authenticator, Microsoft Authenticator, Authy u otra aplicación TOTP (RFC 6238, códigos de 6 dígitos cada 30 segundos). Se activa en *Seguridad de la cuenta*, desde el nombre de usuario en la barra superior (`/cuenta/seguridad/`), ingresando la clave de configuración en la aplicación.
+- Funciona con Google Authenticator, Microsoft Authenticator, Authy u otra aplicación TOTP (RFC 6238, códigos de 6 dígitos cada 30 segundos). Se activa en *Seguridad de la cuenta*, desde el nombre de usuario en la barra superior (`/cuenta/seguridad/`), escaneando el código QR o ingresando la clave a mano. El QR se genera en el servidor con `segno`, así que el secreto no pasa por servicios externos.
 - Es obligatoria para superusuarios, cuentas con acceso al admin de Django, administradores generales y de comunidad, y quien gestiona usuarios. Si una de estas cuentas aún no la tiene, al entrar solo puede activarla o salir. Las cuentas que la activan voluntariamente también la usan siempre.
 - Un middleware exige el código antes de cualquier otra ruta, incluido `/admin/`. Al verificar se renueva el identificador de sesión.
 - Al activarla se entregan 10 códigos de respaldo de un solo uso, que se muestran una sola vez y se guardan como HMAC. El secreto TOTP se guarda cifrado con una clave derivada de `SECRET_KEY`. Si se rota la clave, la anterior debe quedar en `SECRET_KEY_FALLBACKS`.

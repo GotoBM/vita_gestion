@@ -78,6 +78,8 @@ class FlujoMfaTests(TestCase):
         url = reverse('cuenta:configurar')
         r = self.client.get(url)
         self.assertContains(r, 'clave de configuración')
+        self.assertContains(r, '<svg')  # código QR generado en el servidor
+        self.assertContains(r, 'viewBox')
         secreto = mfa.descifrar(self.client.session[mfa.SESION_PENDIENTE])
         r = self.client.post(url, {'codigo': '000000' if mfa.codigo_en(secreto, mfa.paso_actual()) != '000000' else '111111'})
         self.assertContains(r, 'no coincide')
